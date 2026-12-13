@@ -81,6 +81,11 @@
       font-variant-numeric:tabular-nums;
     }
 
+    .remaining-workout-time {
+      margin-top:10px;
+      border-color:color-mix(in srgb,var(--green) 35%,var(--line));
+    }
+
     .stage-navigation { display:flex; align-items:center; gap:6px; flex:none; }
     .stage-navigation button {
       width:30px; height:30px; padding:0;
@@ -624,6 +629,13 @@
         </div>
         <button class="btn full" style="margin-top:13px" onclick="startCycle()" id="startCycleBtn">Начать цикл</button>
         <div class="notice">После каждого цикла приложение напомнит сделать перерыв и выпить воды. Следующий цикл можно начать, когда будешь готов.</div>
+        <div class="between full-workout-time remaining-workout-time" id="remainingWorkoutPanel" style="display:none">
+          <div>
+            <div class="sub" id="remainingWorkoutLabel">Осталось этапов</div>
+            <div class="tiny">Примерное активное время, без отдыха</div>
+          </div>
+          <strong id="remainingWorkoutDuration">00:00</strong>
+        </div>
       </div>
       <div class="grid">
         <div class="metric">
@@ -1596,6 +1608,56 @@ function stageDurationSeconds(exercises) {
   return exercises.reduce((sum,e)=>sum+exerciseDurationSeconds(e),0);
 }
 
+function remainingExerciseDurationSeconds(exercise, session=null) {
+  const sets=Math.max(1,Number(exercise.sets)||1);
+  const sides=exercise.perSide?2:1;
+  const perSetSeconds=exercise.mode==='reps'
+    ?(Number(exercise.reps)||0)*3*sides
+    :(Number(exercise.seconds)||0)*sides;
+
+  if(!session) return perSetSeconds*sets;
+
+  const currentSet=Math.max(1,Math.min(sets,Number(session.currentSet)||1));
+  const waiting=Boolean(session.waitingForNextSet);
+  let currentSetRemaining=0;
+
+  if(!waiting) {
+    if(exercise.mode==='reps') {
+      currentSetRemaining=perSetSeconds;
+    } else {
+      const saved=Number(session.timerRemaining);
+      currentSetRemaining=Number.isFinite(saved)
+        ?Math.max(0,Math.min(perSetSeconds,saved))
+        :perSetSeconds;
+    }
+  }
+
+  return currentSetRemaining+Math.max(0,sets-currentSet)*perSetSeconds;
+}
+
+function remainingWorkoutDurationSeconds(completedStages,totalStages,session=null) {
+  let remaining=0;
+
+  for(let stage=completedStages;stage<totalStages;stage++) {
+    const exercises=getStageExercises(stage);
+    const hasSession=stage===completedStages&&session&&session.stageIndex===stage;
+    if(!hasSession) {
+      remaining+=stageDurationSeconds(exercises);
+      continue;
+    }
+
+    const index=Math.max(0,Math.min(exercises.length,Number(session.exerciseIndex)||0));
+    for(let i=index;i<exercises.length;i++) {
+      remaining+=remainingExerciseDurationSeconds(
+        exercises[i],
+        i===index?session:null
+      );
+    }
+  }
+
+  return remaining;
+}
+
 function totalProgramDurationSeconds() {
   let total=0;
   for(let stage=0;stage<totalStageCount();stage++) {
@@ -1698,6 +1760,21 @@ function renderHome() {
   const startButton=document.getElementById('startCycleBtn');
   const stageSession=data.workoutSessions?.[workoutConfigKey()];
   const resumable=!!stageSession&&stageSession.date===today()&&stageSession.stageIndex===cycleNumber;
+  const remainingPanel=document.getElementById('remainingWorkoutPanel');
+  const completedStageCount=Math.max(0,Math.min(totalStages,Number(cycleNumber)||0));
+  if(completedStageCount>0) {
+    const remainingStageCount=totalStages-completedStageCount;
+    document.getElementById('remainingWorkoutLabel').textContent=
+      remainingStageCount>0
+        ?'Осталось этапов · '+remainingStageCount
+        :'Все этапы завершены';
+    const currentSession=resumable?stageSession:null;
+    document.getElementById('remainingWorkoutDuration').textContent=
+      formatDuration(remainingWorkoutDurationSeconds(completedStageCount,totalStages,currentSession));
+    remainingPanel.style.display='';
+  } else {
+    remainingPanel.style.display='none';
+  }
   const completed=selectedStageIndex<cycleNumber;
   const locked=selectedStageIndex>cycleNumber;
   const isCurrent=selectedStageIndex===cycleNumber&&cycleNumber<totalStages;
