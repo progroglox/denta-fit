@@ -81,6 +81,16 @@
       font-variant-numeric:tabular-nums;
     }
 
+    .stage-navigation { display:flex; align-items:center; gap:6px; flex:none; }
+    .stage-navigation button {
+      width:30px; height:30px; padding:0;
+      border:1px solid var(--line); border-radius:10px;
+      background:var(--bg); color:var(--green);
+      font-size:18px; line-height:1; font-weight:800;
+    }
+    .stage-navigation button:disabled { opacity:.28; cursor:not-allowed; }
+    .stage-preview-status { margin:2px 0 8px; line-height:1.4; }
+
     button,input,select { font:inherit; }
     button { cursor:pointer; }
 
@@ -585,6 +595,36 @@
         <button class="btn secondary full" style="margin-top:14px" onclick="openWeight()">Записать вес</button>
       </div>
 
+      <div class="card">
+        <div class="between">
+          <h2>Тренировка на сегодня</h2>
+          <span class="tag" id="cycleCount">0 / 4 циклов</span>
+        </div>
+        <div class="progress">
+          <span id="workoutProgress" style="width:0%"></span>
+        </div>
+        <div class="sub" id="programLabel">Программа: Похудение+</div>
+        <div class="between full-workout-time">
+          <div>
+            <div class="sub" id="fullWorkoutStageCount">Полный комплекс · 5 этапов</div>
+            <div class="tiny">Активное время всех этапов, без отдыха</div>
+          </div>
+          <strong id="fullWorkoutDuration">14:00</strong>
+        </div>
+<div class="cycle" style="margin-top:12px">
+          <div class="between" style="margin-bottom:8px">
+            <div class="tiny" id="stagePreviewTitle" style="font-weight:800;color:var(--green)">Этап 1</div>
+            <div class="stage-navigation">
+              <button type="button" id="prevStageButton" onclick="browseStage(-1)" aria-label="Предыдущий этап">&lt;</button>
+              <button type="button" id="nextStageButton" onclick="browseStage(1)" aria-label="Следующий этап">&gt;</button>
+            </div>
+          </div>
+          <div class="tiny stage-preview-status" id="stagePreviewStatus"></div>
+          <div id="cyclePreview"></div>
+        </div>
+        <button class="btn full" style="margin-top:13px" onclick="startCycle()" id="startCycleBtn">Начать цикл</button>
+        <div class="notice">После каждого цикла приложение напомнит сделать перерыв и выпить воды. Следующий цикл можно начать, когда будешь готов.</div>
+      </div>
       <div class="grid">
         <div class="metric">
           <div class="metric-icon">◉</div>
@@ -609,33 +649,6 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="between">
-          <h2>Тренировка на сегодня</h2>
-          <span class="tag" id="cycleCount">0 / 4 циклов</span>
-        </div>
-        <div class="progress">
-          <span id="workoutProgress" style="width:0%"></span>
-        </div>
-        <div class="sub" id="programLabel">Программа: Похудение+</div>
-        <div class="between full-workout-time">
-          <div>
-            <div class="sub" id="fullWorkoutStageCount">Полный комплекс · 5 этапов</div>
-            <div class="tiny">Активное время всех этапов, без отдыха</div>
-          </div>
-          <strong id="fullWorkoutDuration">14:00</strong>
-        </div>
-        <div class="cycle" id="cyclePreview"></div>
-        <button class="btn full" style="margin-top:13px" onclick="startCycle()" id="startCycleBtn">Начать цикл</button>
-        <div class="notice">После каждого цикла приложение напомнит сделать перерыв и выпить воды. Следующий цикл можно начать, когда будешь готов.</div>
-      </div>
-      <div class="card" id="resistanceBandPrompt" style="display:none">
-        <div class="eyebrow">14-й день программы</div>
-        <h2 style="margin-top:7px">Пора попробовать фитнес-резину</h2>
-        <p class="sub" style="line-height:1.55">Ты уже освоил базовые движения. Можно постепенно добавить лёгкое сопротивление с фитнес-резиной, чтобы разнообразить нагрузку на ягодицы и ноги. Начни с лёгкой резины, проверь её целостность и выполняй движения без боли и рывков. Если техника пока нестабильна — продолжай без резины.</p>
-        <button class="btn secondary full" onclick="dismissBandPrompt()">Понятно</button>
-      </div>
-
       <div class="card" id="dailyBurnCard">
         <div class="between">
           <h2>Расход за сегодня</h2>
@@ -647,6 +660,13 @@
           <div class="metric"><div class="sub">Шаги</div><div class="value" id="dailyBurnSteps">0 ккал</div></div>
         </div>
         <div class="notice">Оценка учитывает только завершённые упражнения и записанные шаги. Пропущенные упражнения не засчитываются. Это приблизительный активный расход, не общий расход организма.</div>
+      </div>
+
+      <div class="card" id="resistanceBandPrompt" style="display:none">
+        <div class="eyebrow">14-й день программы</div>
+        <h2 style="margin-top:7px">Пора попробовать фитнес-резину</h2>
+        <p class="sub" style="line-height:1.55">Ты уже освоил базовые движения. Можно постепенно добавить лёгкое сопротивление с фитнес-резиной, чтобы разнообразить нагрузку на ягодицы и ноги. Начни с лёгкой резины, проверь её целостность и выполняй движения без боли и рывков. Если техника пока нестабильна — продолжай без резины.</p>
+        <button class="btn secondary full" onclick="dismissBandPrompt()">Понятно</button>
       </div>
 
       <div class="screen-signature">дента:3</div>
@@ -876,7 +896,7 @@
   <div class="sheet">
     <div class="between">
       <span class="tag">ТРЕНИРОВКА</span>
-      <button class="btn ghost" onclick="closeWorkout()">Закрыть</button>
+      <button class="btn ghost" onclick="stopWorkout()">Остановить</button>
     </div>
 
     <h2 id="exerciseName">Упражнение</h2>
@@ -1015,6 +1035,7 @@ if(!data.workoutProgressConfig) data.workoutProgressConfig=initialWorkoutConfig;
 if(!data.workoutProgressByConfig[data.workoutProgressConfig]) data.workoutProgressByConfig[data.workoutProgressConfig]={...data.workouts};
 data.workoutCalories=data.workoutCalories||{};
 data.workoutSeconds=data.workoutSeconds||{};
+data.workoutSessions=data.workoutSessions||{};
 data.measures=data.measures||{};
 
 let timerInterval=null;
@@ -1026,6 +1047,8 @@ let timerTotal=30;
 let currentSet=1;
 let waitingForNextSet=false;
 let activeExercise=null;
+let selectedStageIndex=null;
+let selectedStageDate=today();
 
 function save() {
   localStorage.setItem(KEY,JSON.stringify(data));
@@ -1155,6 +1178,7 @@ function saveProfile() {
   data.workoutProgressByConfig[previousConfig]={...data.workouts};
   data.profile.program=nextProgram;
   activateWorkoutConfig();
+  selectedStageIndex=null;
 
   save();
   renderHome();
@@ -1210,6 +1234,7 @@ function toggleWarmup(enabled) {
   data.workoutProgressByConfig[data.workoutProgressConfig]={...data.workouts};
   data.warmupEnabled=Boolean(enabled);
   activateWorkoutConfig();
+  selectedStageIndex=null;
   save();
   renderHome();
 }
@@ -1226,6 +1251,7 @@ function confirmResetProgress() {
   // Сбрасываем отметки во всех режимах, чтобы старый прогресс
   // не восстановился после переключения программы или разминки.
   data.workouts={};
+  data.workoutSessions={};
   data.workoutProgressByConfig={};
   data.workoutProgressConfig=workoutConfigKey();
   data.workoutProgressByConfig[data.workoutProgressConfig]={};
@@ -1580,6 +1606,13 @@ function cycleDone() {
   return data.workouts[today()]||0;
 }
 
+function browseStage(direction) {
+  const total=totalStageCount();
+  if(selectedStageIndex===null) selectedStageIndex=Math.min(cycleDone(),total-1);
+  selectedStageIndex=Math.max(0,Math.min(total-1,selectedStageIndex+Number(direction||0)));
+  renderHome();
+}
+
 function renderHome() {
   document.getElementById('todayLabel').textContent=dateLabel();
 
@@ -1609,32 +1642,22 @@ function renderHome() {
     w!==null&&g?Math.abs(w-g).toFixed(1)+' кг до цели':'';
 
   let pct=0;
-
   if(w!==null&&g&&entries.length) {
     const first=data.weights[entries[0]];
-    pct=first===g?100:Math.max(
-      0,
-      Math.min(100,Math.abs((first-w)/(first-g))*100)
-    );
+    pct=first===g?100:Math.max(0,Math.min(100,Math.abs((first-w)/(first-g))*100));
   }
-
   document.getElementById('weightProgress').style.width=pct+'%';
-
   document.getElementById('weightStartText').textContent=
-    w===null
-    ?'Добавь первый замер веса'
-    :'Последняя запись: '+new Date(last+'T12:00:00').toLocaleDateString('ru-RU');
+    w===null?'Добавь первый замер веса':'Последняя запись: '+new Date(last+'T12:00:00').toLocaleDateString('ru-RU');
 
-  document.getElementById('stepsValue').textContent=
-    (data.steps[today()]||0).toLocaleString('ru-RU');
-
-  document.getElementById('waterValue').textContent=
-    (data.water[today()]||0)+' мл';
+  document.getElementById('stepsValue').textContent=(data.steps[today()]||0).toLocaleString('ru-RU');
+  document.getElementById('waterValue').textContent=(data.water[today()]||0)+' мл';
 
   const burn=estimateDailyCalories(today());
   document.getElementById('dailyBurnTotal').textContent=Math.round(burn.total);
   document.getElementById('dailyBurnWorkout').textContent=Math.round(burn.workout)+' ккал';
   document.getElementById('dailyBurnSteps').textContent=Math.round(burn.steps)+' ккал';
+
   const start=new Date((data.startDate||today())+'T00:00:00');
   const current=new Date(today()+'T00:00:00');
   const programDay=Math.floor((current-start)/86400000)+1;
@@ -1643,47 +1666,106 @@ function renderHome() {
 
   cycleNumber=cycleDone();
   const totalStages=totalStageCount();
+  if(selectedStageDate!==today()) {
+    selectedStageDate=today();
+    selectedStageIndex=null;
+  }
+  if(selectedStageIndex===null) selectedStageIndex=Math.min(cycleNumber,totalStages-1);
+  selectedStageIndex=Math.max(0,Math.min(totalStages-1,selectedStageIndex));
+
   document.getElementById('fullWorkoutStageCount').textContent=
     'Полный комплекс · '+totalStages+(totalStages===5?' этапов':' этапа');
-  document.getElementById('fullWorkoutDuration').textContent=
-    formatDuration(totalProgramDurationSeconds());
-
-  document.getElementById('cycleCount').textContent=
-    cycleNumber+' / '+totalStages+' этапов';
-
-  document.getElementById('workoutProgress').style.width=
-    (cycleNumber/totalStages*100)+'%';
-
+  document.getElementById('fullWorkoutDuration').textContent=formatDuration(totalProgramDurationSeconds());
+  document.getElementById('cycleCount').textContent=cycleNumber+' / '+totalStages+' этапов';
+  document.getElementById('workoutProgress').style.width=(cycleNumber/totalStages*100)+'%';
   document.getElementById('programLabel').textContent=
     'Программа: '+(data.profile.program==='basic'?'Похудение':'Похудение+');
 
-  const previewExercises=getStageExercises(cycleNumber);
-  const stageTitle=getStageTitle(cycleNumber);
+  const previewExercises=getStageExercises(selectedStageIndex);
+  document.getElementById('stagePreviewTitle').textContent=getStageTitle(selectedStageIndex);
   document.getElementById('cyclePreview').innerHTML=
-    '<div class="tiny" style="margin-bottom:8px;font-weight:800;color:var(--green)">'+stageTitle+'</div>'+
-    (previewExercises.length
-      ?previewExercises.map(x=>
-        '<div class="exercise"><span>'+x.name+'</span><span class="tag">'+exerciseDose(x)+'</span></div>'
-      ).join('')
-      :'<div class="sub">Отличная работа! Все этапы программы завершены.</div>');
+    previewExercises.length
+      ?previewExercises.map(x=>'<div class="exercise"><span>'+x.name+'</span><span class="tag">'+exerciseDose(x)+'</span></div>').join('')
+      :'<div class="sub">Все этапы программы завершены.</div>';
+
+  const previousButton=document.getElementById('prevStageButton');
+  const nextButton=document.getElementById('nextStageButton');
+  previousButton.disabled=selectedStageIndex<=0;
+  nextButton.disabled=selectedStageIndex>=totalStages-1;
 
   const startButton=document.getElementById('startCycleBtn');
+  const stageSession=data.workoutSessions?.[workoutConfigKey()];
+  const resumable=!!stageSession&&stageSession.date===today()&&stageSession.stageIndex===cycleNumber;
+  const completed=selectedStageIndex<cycleNumber;
+  const locked=selectedStageIndex>cycleNumber;
+  const isCurrent=selectedStageIndex===cycleNumber&&cycleNumber<totalStages;
+
+  const status=document.getElementById('stagePreviewStatus');
+  if(completed) {
+    status.textContent='Этап уже выполнен. Повторный запуск недоступен.';
+  } else if(locked) {
+    status.textContent='Сначала заверши предыдущий этап.';
+  } else if(resumable) {
+    status.textContent='Тренировка сохранена. Можно продолжить с незаконченного упражнения.';
+  } else if(isCurrent) {
+    status.textContent='Следующий этап доступен для выполнения.';
+  } else {
+    status.textContent='Все этапы программы завершены.';
+  }
 
   const stageDuration=stageDurationSeconds(previewExercises);
-  startButton.textContent=
-    cycleNumber>=totalStages
-      ?'Все этапы выполнены ✓'
-      :'Начать '+(cycleNumber+1)+'-й этап ('+formatDuration(stageDuration)+')';
-
-  startButton.disabled=cycleNumber>=totalStages;
+  if(completed) {
+    startButton.textContent='Этап выполнен ✓';
+    startButton.disabled=true;
+  } else if(locked) {
+    startButton.textContent='Сначала заверши предыдущий этап';
+    startButton.disabled=true;
+  } else if(cycleNumber>=totalStages) {
+    startButton.textContent='Все этапы выполнены ✓';
+    startButton.disabled=true;
+  } else {
+    startButton.textContent=resumable
+      ?'Продолжить тренировку'
+      :'Начать '+(selectedStageIndex+1)+'-й этап ('+formatDuration(stageDuration)+')';
+    startButton.disabled=false;
+  }
 }
 
 function startCycle() {
-  if(cycleDone()>=totalStageCount()) return;
+  const stageIndex=cycleDone();
+  if(selectedStageIndex!==stageIndex||stageIndex>=totalStageCount()) return;
 
-  currentExercises=getStageExercises(cycleDone());
+  const config=workoutConfigKey();
+  currentExercises=getStageExercises(stageIndex);
+  const session=data.workoutSessions[config];
+
+  if(session&&session.date===today()&&session.stageIndex===stageIndex) {
+    exerciseIndex=Math.max(0,Math.min(currentExercises.length-1,Number(session.exerciseIndex)||0));
+    activeExercise=currentExercises[exerciseIndex];
+    if(!activeExercise) {
+      delete data.workoutSessions[config];
+      exerciseIndex=0;
+      currentSet=1;
+      waitingForNextSet=false;
+      timerRemaining=30;
+      showExercise(false);
+      return;
+    }
+    currentSet=Math.max(1,Math.min(activeExercise.sets||1,Number(session.currentSet)||1));
+    waitingForNextSet=Boolean(session.waitingForNextSet)&&currentSet<(activeExercise.sets||1);
+    timerTotal=exerciseDurationSeconds({...activeExercise,sets:1});
+    if(activeExercise.mode==='reps') timerTotal=(activeExercise.reps||0)*3*(activeExercise.perSide?2:1);
+    timerRemaining=Math.max(0,Math.min(timerTotal,Number(session.timerRemaining)||timerTotal));
+    showExercise(true);
+    return;
+  }
+
+  if(session) delete data.workoutSessions[config];
   exerciseIndex=0;
-  showExercise();
+  currentSet=1;
+  waitingForNextSet=false;
+  timerRemaining=30;
+  showExercise(false);
 }
 
 /* Текстовые инструкции к упражнениям. Видео и графические анимации не используются. */
@@ -1967,6 +2049,21 @@ function recordCompletedExercise(exercise) {
   data.workoutSeconds[d]=(Number(data.workoutSeconds[d])||0)+seconds;
 }
 
+function persistWorkoutSession() {
+  if(!activeExercise) return;
+  if(!data.workoutSessions) data.workoutSessions={};
+  data.workoutSessions[workoutConfigKey()]={
+    date:today(),
+    stageIndex:cycleDone(),
+    exerciseIndex,
+    currentSet,
+    waitingForNextSet,
+    timerRemaining,
+    exerciseName:activeExercise.name
+  };
+  save();
+}
+
 function finishExercise(completed=true) {
   if(completed && activeExercise) recordCompletedExercise(activeExercise);
   if(timerInterval) {
@@ -1976,15 +2073,19 @@ function finishExercise(completed=true) {
   exerciseIndex++;
   currentSet=1;
   waitingForNextSet=false;
-  showExercise();
+  showExercise(false);
 }
 
-function showExercise() {
+function showExercise(resume=false) {
   const e=currentExercises[exerciseIndex];
   if(!e) {
+    const config=workoutConfigKey();
+    delete data.workoutSessions[config];
     data.workouts[today()]=Math.min(totalStageCount(),cycleDone()+1);
+    data.workoutProgressByConfig[data.workoutProgressConfig]={...data.workouts};
     save();
     activeExercise=null;
+    selectedStageIndex=Math.min(cycleDone(),totalStageCount()-1);
     document.getElementById('workoutModal').classList.remove('show');
     renderHome();
     const completedAll=cycleDone()>=totalStageCount();
@@ -1999,10 +2100,16 @@ function showExercise() {
 
   if(timerInterval) { clearInterval(timerInterval); timerInterval=null; }
   activeExercise=e;
-  currentSet=1;
-  waitingForNextSet=false;
-  timerTotal=(e.seconds||0)*(e.perSide?2:1);
-  timerRemaining=timerTotal;
+  timerTotal=exerciseDurationSeconds({...e,sets:1});
+  if(e.mode==='reps') timerTotal=(e.reps||0)*3*(e.perSide?2:1);
+  if(!resume) {
+    currentSet=1;
+    waitingForNextSet=false;
+    timerRemaining=timerTotal;
+  } else {
+    currentSet=Math.max(1,Math.min(e.sets||1,currentSet));
+    timerRemaining=Math.max(0,Math.min(timerTotal,Number(timerRemaining)||0));
+  }
 
   document.getElementById('exerciseName').textContent=e.name;
   renderExerciseGuide(e.guide);
@@ -2011,6 +2118,7 @@ function showExercise() {
       ?'Сделай указанное количество повторений на обе ноги, затем нажми «Подход выполнен». Между подходами отдыхай столько, сколько нужно для сохранения техники.'
       :'Дыши ровно. После завершения подхода отдохни и нажми «Следующий подход», если он предусмотрен. Остановись при боли или головокружении.';
 
+  persistWorkoutSession();
   updateExerciseSetInfo();
   document.getElementById('workoutModal').classList.add('show');
 }
@@ -2023,11 +2131,13 @@ function toggleTimer() {
     if(waitingForNextSet) {
       currentSet++;
       waitingForNextSet=false;
+      persistWorkoutSession();
       updateExerciseSetInfo();
       return;
     }
     if(currentSet<e.sets) {
       waitingForNextSet=true;
+      persistWorkoutSession();
       updateExerciseSetInfo();
       return;
     }
@@ -2038,6 +2148,7 @@ function toggleTimer() {
   if(timerInterval) {
     clearInterval(timerInterval);
     timerInterval=null;
+    persistWorkoutSession();
     updateExerciseSetInfo();
     return;
   }
@@ -2048,6 +2159,7 @@ function toggleTimer() {
     timerRemaining=timerTotal;
   }
 
+  persistWorkoutSession();
   updateExerciseSetInfo();
 
   document.getElementById('timerButton').textContent='Пауза';
@@ -2061,6 +2173,7 @@ function toggleTimer() {
 
       if(currentSet<e.sets) {
         waitingForNextSet=true;
+        persistWorkoutSession();
         updateExerciseSetInfo();
       } else {
         finishExercise();
@@ -2077,14 +2190,19 @@ function skipExercise() {
   finishExercise(false);
 }
 
-function closeWorkout() {
+function stopWorkout() {
   if(timerInterval) {
     clearInterval(timerInterval);
     timerInterval=null;
   }
+  persistWorkoutSession();
   activeExercise=null;
-  waitingForNextSet=false;
   document.getElementById('workoutModal').classList.remove('show');
+  renderHome();
+}
+
+function closeWorkout() {
+  stopWorkout();
 }
 
 function dismissBandPrompt() {
@@ -2300,7 +2418,17 @@ if('serviceWorker' in navigator && location.protocol!=='file:') {
   checkDailyReminders();
 }
 
-document.addEventListener('visibilitychange',checkDailyReminders);
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'&&activeExercise) {
+    if(timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval=null;
+    }
+    persistWorkoutSession();
+  }
+  checkDailyReminders();
+});
+if(window.addEventListener) window.addEventListener('pagehide',persistWorkoutSession);
 setInterval(checkDailyReminders,30000);
 </script>
 </body>
