@@ -1,4 +1,4 @@
-const CACHE = 'denta-fit-workout-guides-video-verified-v3';
+const CACHE = 'denta-fit-plus-plan-v4';
 const ASSETS = [
   './',
   './index.html',
