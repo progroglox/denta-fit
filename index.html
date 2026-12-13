@@ -664,6 +664,15 @@
         <button class="btn full" onclick="saveProfile()">Сохранить профиль</button>
       </div>
 
+      <div class="card" id="warmupSettingCard">
+        <h2>Тренировка</h2>
+        <label class="row sub">
+          <span>Включить разминку в «Похудение+»</span>
+          <input id="warmupEnabledInput" type="checkbox" checked style="width:22px;flex:0" onchange="toggleWarmup(this.checked)">
+        </label>
+        <div class="notice">Если выключить разминку, программа будет состоять из четырёх основных этапов.</div>
+      </div>
+
       <div class="card">
         <h2>Внешний вид</h2>
         <div class="field">
@@ -821,6 +830,7 @@ const today=()=>new Date().toLocaleDateString('en-CA');
 
 const defaultData=()=>({
   profile:{name:'',age:'',goal:'',program:'plus'},
+  warmupEnabled:true,
   theme:'dark',
   steps:{},
   water:{},
@@ -845,6 +855,7 @@ try {
 }
 
 data.profile=data.profile||defaultData().profile;
+if(typeof data.warmupEnabled!=='boolean') data.warmupEnabled=true;
 data.reminders=data.reminders||defaultData().reminders;
 data.steps=data.steps||{};
 data.water=data.water||{};
@@ -975,6 +986,8 @@ function loadSettings() {
   document.getElementById('measureTime').value=data.reminders.measure||'19:00';
   document.getElementById('measureEnabled').checked=data.reminders.measureEnabled!==false;
   document.getElementById('measureEnabledMain').checked=data.measureEnabled!==false;
+  document.getElementById('warmupEnabledInput').checked=data.warmupEnabled!==false;
+  document.getElementById('warmupSettingCard').style.display=p.program==='plus'?'':'none';
 
   document.getElementById('startDate').textContent=
     new Date(data.startDate+'T12:00:00').toLocaleDateString('ru-RU');
@@ -984,6 +997,24 @@ function loadSettings() {
   ['chest','waist','biceps','thigh','calf'].forEach(k=>{
     document.getElementById(k).value=m[k]||'';
   });
+}
+
+function toggleWarmup(enabled) {
+  const wasEnabled=warmupStageEnabled();
+  if(wasEnabled===Boolean(enabled)) return;
+
+  data.warmupEnabled=Boolean(enabled);
+
+  // Пересчитываем сохранённые значения, сохраняя число завершённых основных этапов.
+  if(data.profile.program==='plus') {
+    Object.keys(data.workouts).forEach(date=>{
+      const completed=Number(data.workouts[date])||0;
+      data.workouts[date]=Math.max(0,Math.min(totalStageCount(),completed+(enabled?1:-1)));
+    });
+  }
+
+  save();
+  renderHome();
 }
 
 function openResetProgress() {
@@ -1107,11 +1138,15 @@ function exerciseDose(exercise) {
 }
 
 function totalStageCount() {
-  return stagePrograms.length+(data.profile.program==='plus'?1:0);
+  return stagePrograms.length+(data.profile.program==='plus'&&data.warmupEnabled?1:0);
+}
+
+function warmupStageEnabled() {
+  return data.profile.program==='plus'&&data.warmupEnabled;
 }
 
 function getStageTitle(stageIndex) {
-  if(data.profile.program==='plus') {
+  if(warmupStageEnabled()) {
     if(stageIndex===0) return 'Этап 1 — Разминка';
     if(stageIndex>=1 && stageIndex<=stagePrograms.length) return 'Этап '+(stageIndex+1);
   }
@@ -1121,8 +1156,8 @@ function getStageTitle(stageIndex) {
 function getStageExercises(stageIndex=cycleDone()) {
   if(stageIndex>=totalStageCount()) return [];
   if(data.profile.program==='plus') {
-    if(stageIndex===0) return warmupExercises.map(x=>({...x}));
-    const workoutIndex=stageIndex-1;
+    if(warmupStageEnabled()&&stageIndex===0) return warmupExercises.map(x=>({...x}));
+    const workoutIndex=stageIndex-(warmupStageEnabled()?1:0);
     const selected=stagePrograms[workoutIndex].exercises.map(x=>({...x}));
     return selected.concat(plusStageExtras[workoutIndex].map(x=>({...x})));
   }
