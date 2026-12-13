@@ -1,4 +1,4 @@
-const CACHE = 'denta-fit-calories-bmi-v8';
+const CACHE = 'denta-fit-daily-burn-band-v9';
 const ASSETS = [
   './',
   './index.html',
