@@ -1,4 +1,4 @@
-const CACHE = 'denta-fit-clean-stats-v11';
+const CACHE = 'denta-fit-reminders-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -37,5 +37,17 @@ self.addEventListener('fetch', event => {
       }
       return response;
     }).catch(() => caches.match(event.request).then(cached => cached || caches.match('./index.html')))
+  );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
+      for (const client of clients) {
+        if ('focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow('./');
+    })
   );
 });
