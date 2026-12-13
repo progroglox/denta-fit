@@ -1146,11 +1146,16 @@ function closeResetProgress() {
 }
 
 function confirmResetProgress() {
+  // Сбрасываем отметки во всех режимах, чтобы старый прогресс
+  // не восстановился после переключения программы или разминки.
   data.workouts={};
+  data.workoutProgressByConfig={};
+  data.workoutProgressConfig=workoutConfigKey();
+  data.workoutProgressByConfig[data.workoutProgressConfig]={};
   save();
   closeResetProgress();
   renderHome();
-  alert('Прогресс тренировочных этапов сброшен.');
+  alert('Прогресс тренировочных этапов сброшен во всех режимах.');
 }
 
 function saveReminders() {
