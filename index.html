@@ -716,6 +716,12 @@
       </div>
 
       <div class="card">
+        <h2>Сброс прогресса</h2>
+        <div class="sub">Сбросит отметки выполненных тренировочных этапов. Вес, шаги, вода, замеры, профиль и настройки останутся.</div>
+        <button class="btn ghost full" style="margin-top:12px" onclick="openResetProgress()">Сбросить прогресс</button>
+      </div>
+
+      <div class="card">
         <h2>Дата начала</h2>
         <div class="sub" id="startDate"></div>
         <div class="notice">Данные хранятся локально в браузере этого iPhone. Не очищай данные Safari, если хочешь сохранить историю.</div>
@@ -794,6 +800,17 @@
       <input id="weightInput" type="number" min="25" max="300" step=".1" placeholder="Например, 68.4">
     </div>
     <button class="btn full" onclick="saveWeight()">Сохранить вес</button>
+  </div>
+</div>
+
+<div class="modal" id="resetProgressModal">
+  <div class="sheet">
+    <h2>Вы точно уверены?</h2>
+    <p class="sub">Отметки выполненных этапов тренировок будут сброшены. Остальные записи останутся без изменений.</p>
+    <div class="sheet-actions">
+      <button class="btn ghost" onclick="closeResetProgress()">Нет</button>
+      <button class="btn" onclick="confirmResetProgress()">Да</button>
+    </div>
   </div>
 </div>
 
@@ -969,6 +986,22 @@ function loadSettings() {
   });
 }
 
+function openResetProgress() {
+  document.getElementById('resetProgressModal').classList.add('show');
+}
+
+function closeResetProgress() {
+  document.getElementById('resetProgressModal').classList.remove('show');
+}
+
+function confirmResetProgress() {
+  data.workouts={};
+  save();
+  closeResetProgress();
+  renderHome();
+  alert('Прогресс тренировочных этапов сброшен.');
+}
+
 function saveReminders() {
   data.reminders={
     weigh:document.getElementById('weighTime').value,
@@ -1012,47 +1045,63 @@ function keepMeasures() {
   alert('Предыдущие замеры перенесены на сегодня.');
 }
 
+const warmupExercises = [
+  {name:'Разминка — круговые вращения руками и плечами',mode:'timed',seconds:30,sets:1,guide:'warmup_arms',phase:'warmup'},
+  {name:'Разминка — повороты корпуса',mode:'timed',seconds:30,sets:1,guide:'warmup_twists',phase:'warmup'},
+  {name:'Разминка — приседания с подъёмом рук вверх',mode:'timed',seconds:30,sets:1,guide:'warmup_squats',phase:'warmup'},
+  {name:'Разминка — выпады назад с лёгким поворотом корпуса',mode:'timed',seconds:30,sets:1,guide:'warmup_lunges',phase:'warmup'},
+  {name:'Разминка — перекаты с пятки на носок и лёгкие прыжки',mode:'timed',seconds:30,sets:1,guide:'warmup_bounces',phase:'warmup'}
+];
+
 const stagePrograms = [
   {
     title:'Этап 1',
     exercises:[
-      {name:'Рельеф — складка сидя с опорой на руки', mode:'timed', seconds:30, sets:1, guide:'relief_1'},
-      {name:'Плоский живот — обратная планка', mode:'timed', seconds:30, sets:1, guide:'flat_1'}
+      {name:'Рельеф — складка сидя с опорой на руки',mode:'timed',seconds:30,sets:1,guide:'relief_1'},
+      {name:'Плоский живот — обратная планка',mode:'timed',seconds:30,sets:1,guide:'flat_1'}
     ]
   },
   {
     title:'Этап 2',
     exercises:[
-      {name:'Рельеф — удержание скручивания лёжа', mode:'timed', seconds:30, sets:2, guide:'relief_2'},
-      {name:'Плоский живот — подтягивание колена в обратной опоре', mode:'timed', seconds:20, sets:2, guide:'flat_2'}
+      {name:'Рельеф — удержание скручивания лёжа',mode:'timed',seconds:30,sets:2,guide:'relief_2'},
+      {name:'Плоский живот — подтягивание колена в обратной опоре',mode:'timed',seconds:25,sets:2,guide:'flat_2'}
     ]
   },
   {
     title:'Этап 3',
     exercises:[
-      {name:'Рельеф — планка на предплечьях', mode:'timed', seconds:60, sets:1, guide:'relief_3'},
-      {name:'Плоский живот — переход из планки в «собаку мордой вниз»', mode:'timed', seconds:60, sets:1, guide:'flat_3'}
+      {name:'Рельеф — планка на предплечьях',mode:'timed',seconds:60,sets:1,guide:'relief_3'},
+      {name:'Плоский живот — переход из планки в «собаку мордой вниз»',mode:'timed',seconds:60,sets:1,guide:'flat_3'}
     ]
   },
   {
     title:'Этап 4',
     exercises:[
-      {name:'Рельеф — обратные скручивания с подъёмом таза', mode:'timed', seconds:30, sets:2, guide:'relief_4'},
-      {name:'Плоский живот — попеременный подъём колена в обратном столе', mode:'reps', reps:10, sets:4, guide:'flat_4'}
+      {name:'Рельеф — обратные скручивания с подъёмом таза',mode:'timed',seconds:30,sets:2,guide:'relief_4'},
+      {name:'Плоский живот — подъём колена в обратном столе',mode:'timed',seconds:10,sets:4,perSide:true,guide:'flat_4'},
+      {name:'Ягодичный мостик',mode:'timed',seconds:60,sets:1,guide:'extra_glute_bridge'}
     ]
   }
 ];
 
-const extra = [
-  {name:'Махи назад на четвереньках', mode:'timed', seconds:30, sets:1, guide:'extra_donkey'},
-  {name:'Мостик с коленками в стороны', mode:'timed', seconds:30, sets:1, guide:'extra_bridge_abduction'},
-  {name:'Диагональный выпад', mode:'timed', seconds:30, sets:1, guide:'extra_diagonal_lunge'},
-  {name:'Выпады назад', mode:'timed', seconds:30, sets:1, guide:'extra_reverse_lunge'},
-  {name:'Ягодичный мостик', mode:'timed', seconds:30, sets:1, guide:'extra_glute_bridge'}
+const plusStageExtras = [
+  [
+    {name:'Махи назад на четвереньках',mode:'timed',seconds:60,sets:1,guide:'extra_donkey'}
+  ],
+  [
+    {name:'Мостик с коленками в стороны',mode:'timed',seconds:60,sets:1,guide:'extra_bridge_abduction'}
+  ],
+  [
+    {name:'Диагональный выпад',mode:'timed',seconds:40,sets:1,guide:'extra_diagonal_lunge'},
+    {name:'Выпады назад',mode:'timed',seconds:40,sets:1,guide:'extra_reverse_lunge'}
+  ],
+  []
 ];
 
 function exerciseDose(exercise) {
   if(exercise.mode==='reps') return `${exercise.sets} × ${exercise.reps} на каждую ногу`;
+  if(exercise.perSide) return `${exercise.sets} × ${exercise.seconds} сек на каждую ногу`;
   if(exercise.sets>1) return `${exercise.sets} × ${exercise.seconds} сек`;
   return `${exercise.seconds} сек`;
 }
@@ -1061,9 +1110,26 @@ function getStageExercises(stageIndex=cycleDone()) {
   if(stageIndex>=stagePrograms.length) return [];
   const selected=stagePrograms[stageIndex].exercises.map(x=>({...x}));
   if(data.profile.program==='plus') {
-    return selected.concat(extra.map(x=>({...x})));
+    return warmupExercises.map(x=>({...x}))
+      .concat(selected,plusStageExtras[stageIndex].map(x=>({...x})));
   }
   return selected;
+}
+
+function exerciseDurationSeconds(exercise) {
+  return (exercise.seconds||0)*(exercise.sets||1)*(exercise.perSide?2:1);
+}
+
+function formatDuration(totalSeconds) {
+  const minutes=Math.floor(totalSeconds/60);
+  const seconds=totalSeconds%60;
+  return minutes
+    ? String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0')
+    : '00:'+String(seconds).padStart(2,'0');
+}
+
+function stageDurationSeconds(exercises) {
+  return exercises.reduce((sum,e)=>sum+exerciseDurationSeconds(e),0);
 }
 
 function cycleDone() {
@@ -1138,8 +1204,11 @@ function renderHome() {
 
   const startButton=document.getElementById('startCycleBtn');
 
+  const stageDuration=stageDurationSeconds(previewExercises);
   startButton.textContent=
-    cycleNumber>=4?'Все циклы выполнены ✓':'Начать '+(cycleNumber+1)+'-й этап';
+    cycleNumber>=4
+      ?'Все циклы выполнены ✓'
+      :'Начать '+(cycleNumber+1)+'-й этап ('+formatDuration(stageDuration)+')';
 
   startButton.disabled=cycleNumber>=4;
 }
@@ -1154,6 +1223,41 @@ function startCycle() {
 
 /* Текстовые инструкции к упражнениям. Видео и графические анимации не используются. */
 const exerciseGuides = {
+  warmup_arms: {
+    subtitle:'Круговые вращения руками и плечами — 15 секунд вперёд и 15 секунд назад.',
+    description:'Выполняй большие плавные круги прямыми или слегка согнутыми руками, включая плечевые суставы.',
+    steps:['Встань прямо, стопы на ширине таза.','Первые 15 секунд вращай руками вперёд с комфортной большой амплитудой.','Следующие 15 секунд вращай руками назад.'],
+    focus:'Двигайся плавно, не поднимай плечи к ушам.',
+    mistakes:'Не делай резких рывков и не работай через боль в плечах.'
+  },
+  warmup_twists: {
+    subtitle:'Повороты корпуса влево и вправо.',
+    description:'Стой с ногами на ширине плеч и поворачивай верхнюю часть тела попеременно в обе стороны. Таз не фиксируй жёстко.',
+    steps:['Поставь стопы примерно на ширине плеч, колени слегка расслабь.','Поворачивай плечи и грудную клетку влево и вправо.','Позволяй тазу естественно немного следовать за движением.'],
+    focus:'Поворот мягкий, без напряжения в пояснице.',
+    mistakes:'Не скручивайся резко и не пытайся увеличить амплитуду силой.'
+  },
+  warmup_squats: {
+    subtitle:'Комфортные приседания с вытягиванием рук вверх при подъёме.',
+    description:'Опускайся в неглубокий или комфортный присед, затем поднимайся и тянись руками вверх.',
+    steps:['Поставь стопы примерно на ширине плеч.','Отведи таз назад и согни колени, опускаясь в удобную глубину.','Поднимись и одновременно вытянуть руки вверх. Повторяй спокойно.'],
+    focus:'Колени направлены по линии носков, пятки остаются на полу.',
+    mistakes:'Не проваливай колени внутрь и не приседай глубже, чем позволяет комфорт.'
+  },
+  warmup_lunges: {
+    subtitle:'Чередуй выпады назад с мягким поворотом корпуса к передней ноге.',
+    description:'Делай шаг назад в неглубокий выпад и плавно поворачивай грудную клетку в сторону ноги, которая осталась впереди.',
+    steps:['Встань прямо, стопы на ширине таза.','Сделай шаг одной ногой назад и немного согни обе ноги.','Плавно поверни корпус к передней ноге, вернись в центр и поднимись.','Чередуй стороны в течение 30 секунд.'],
+    focus:'Сохраняй равновесие и небольшую комфортную амплитуду.',
+    mistakes:'Не скручивайся рывком и не опускайся слишком низко во время разминки.'
+  },
+  warmup_bounces: {
+    subtitle:'Перекаты с пятки на носок и лёгкие прыжки.',
+    description:'Сначала мягко перекатывайся с пятки на носок, затем добавь лёгкие пружинящие прыжки, если они комфортны.',
+    steps:['Начни с плавных перекатов с пятки на носок.','Постепенно добавь лёгкие прыжки на месте.','Приземляйся мягко, колени слегка согнуты.'],
+    focus:'Движения лёгкие и ритмичные, приземление тихое.',
+    mistakes:'Не прыгай высоко и пропусти прыжки, если есть дискомфорт в суставах.'
+  },
   relief_1: {
     subtitle:'Складка сидя с опорой на ладони позади корпуса.',
     description:'Сядь, отклони корпус назад и обопрись ладонями о коврик за тазом. Подними обе согнутые ноги, подтяни колени к корпусу, затем одновременно выпрями ноги вперёд и снова согни их.',
@@ -1363,9 +1467,13 @@ function updateExerciseSetInfo() {
   } else {
     info.textContent=waitingForNextSet
       ?`Подход ${currentSet} из ${e.sets} завершён. Отдохни и нажми «Следующий подход».`
-      :e.sets>1
-        ?`Подход ${currentSet} из ${e.sets} · ${e.seconds} секунд`
-        :`${e.seconds} секунд`;
+      :e.perSide && timerRemaining<=e.seconds
+        ?`Подход ${currentSet} из ${e.sets} · смени ногу сейчас`
+        :e.perSide
+          ?`Подход ${currentSet} из ${e.sets} · ${e.seconds} сек на первую ногу, затем на вторую`
+          :e.sets>1
+            ?`Подход ${currentSet} из ${e.sets} · ${e.seconds} секунд`
+            :`${e.seconds} секунд`;
     timer.textContent=formatTimer(timerRemaining);
     progressWrap.style.display='block';
     const elapsed=waitingForNextSet?timerTotal:(timerTotal-timerRemaining);
@@ -1402,8 +1510,8 @@ function showExercise() {
   activeExercise=e;
   currentSet=1;
   waitingForNextSet=false;
-  timerTotal=e.seconds||0;
-  timerRemaining=e.seconds||0;
+  timerTotal=(e.seconds||0)*(e.perSide?2:1);
+  timerRemaining=timerTotal;
 
   document.getElementById('exerciseName').textContent=e.name;
   renderExerciseGuide(e.guide);
