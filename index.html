@@ -618,6 +618,18 @@
       </div>
 
       <div class="card">
+        <h2>Индекс массы тела (ИМТ)</h2>
+        <div class="between">
+          <div>
+            <div class="eyebrow">Текущий ИМТ</div>
+            <div class="weight" id="bmiCurrent" style="font-size:32px">—</div>
+          </div>
+          <div class="sub" id="bmiCategory">Укажи рост в настройках</div>
+        </div>
+        <div class="notice">ИМТ = вес ÷ рост². Это ориентировочный показатель для взрослых, не диагноз и не оценка состава тела.</div>
+      </div>
+
+      <div class="card">
         <h2>Изменения параметров тела</h2>
         <div class="sub">Сравнение последнего замера с предыдущим и с первым сохранённым. Все изменения указаны в сантиметрах.</div>
         <table class="table" style="font-size:11px">
@@ -666,6 +678,10 @@
           <div class="field">
             <label>Возраст</label>
             <input id="ageInput" type="number" min="10" max="110" placeholder="Возраст">
+          </div>
+          <div class="field">
+            <label>Рост, см</label>
+            <input id="heightInput" type="number" min="100" max="230" step="1" placeholder="Например, 175">
           </div>
           <div class="field">
             <label>Целевой вес, кг</label>
@@ -847,7 +863,7 @@ const KEY='dentaFit_v1';
 const today=()=>new Date().toLocaleDateString('en-CA');
 
 const defaultData=()=>({
-  profile:{name:'',age:'',goal:'',program:'plus'},
+  profile:{name:'',age:'',height:'',goal:'',program:'plus'},
   warmupEnabled:true,
   theme:'dark',
   steps:{},
@@ -856,6 +872,8 @@ const defaultData=()=>({
   weightMood:null,
   weightMoodDate:'',
   workouts:{},
+  workoutCalories:{},
+  workoutSeconds:{},
   measures:{},
   measureEnabled:true,
   reminders:{
@@ -881,6 +899,8 @@ data.steps=data.steps||{};
 data.water=data.water||{};
 data.weights=data.weights||{};
 data.workouts=data.workouts||{};
+data.workoutCalories=data.workoutCalories||{};
+data.workoutSeconds=data.workoutSeconds||{};
 data.measures=data.measures||{};
 
 let timerInterval=null;
@@ -997,6 +1017,7 @@ function saveWeight() {
 function saveProfile() {
   data.profile.name=document.getElementById('nameInput').value.trim();
   data.profile.age=document.getElementById('ageInput').value;
+  data.profile.height=document.getElementById('heightInput').value;
   data.profile.goal=document.getElementById('goalInput').value;
   data.profile.program=document.getElementById('programInput').value;
 
@@ -1010,6 +1031,7 @@ function loadSettings() {
 
   document.getElementById('nameInput').value=p.name||'';
   document.getElementById('ageInput').value=p.age||'';
+  document.getElementById('heightInput').value=p.height||'';
   document.getElementById('goalInput').value=p.goal||'';
   document.getElementById('programInput').value=p.program||'plus';
   document.getElementById('themeInput').value=data.theme||'dark';
@@ -1569,7 +1591,28 @@ function updateExerciseSetInfo() {
   }
 }
 
-function finishExercise() {
+function exerciseMet(exercise) {
+  const name=(exercise.name||'').toLowerCase();
+  if(name.includes('разминка')) return 3.5;
+  if(name.includes('прыж')) return 6.0;
+  if(name.includes('выпад')||name.includes('присед')||name.includes('мах')) return 5.0;
+  if(name.includes('планк')||name.includes('планка')||name.includes('мостик')) return 3.8;
+  return 3.5;
+}
+
+function recordCompletedExercise(exercise) {
+  const d=today();
+  const seconds=exerciseDurationSeconds(exercise);
+  const weights=Object.keys(data.weights).sort();
+  const latestWeight=weights.length?Number(data.weights[weights[weights.length-1]]):null;
+  if(!Number.isFinite(latestWeight)||latestWeight<=0) return;
+  const kcal=exerciseMet(exercise)*3.5*latestWeight/200*(seconds/60);
+  data.workoutCalories[d]=(Number(data.workoutCalories[d])||0)+kcal;
+  data.workoutSeconds[d]=(Number(data.workoutSeconds[d])||0)+seconds;
+}
+
+function finishExercise(completed=true) {
+  if(completed && activeExercise) recordCompletedExercise(activeExercise);
   if(timerInterval) {
     clearInterval(timerInterval);
     timerInterval=null;
@@ -1589,9 +1632,12 @@ function showExercise() {
     document.getElementById('workoutModal').classList.remove('show');
     renderHome();
     const completedAll=cycleDone()>=totalStageCount();
-    alert(completedAll
-      ?'НЕВЕРОЯТНО! Ты прошёл всю программу и завершил '+totalStageCount()+' этапов! 💚🔥 Горжусь твоей дисциплиной. Ты доказал, что можешь доводить начатое до конца. Отдохни, восстановись и продолжай в своём темпе!'
-      :'Этап завершён! Отличная работа 💚 Сделай перерыв и выпей воды перед следующим этапом.');
+    if(completedAll) {
+      const burn=estimateDailyCalories(today());
+      alert('НЕВЕРОЯТНО! Ты прошёл всю программу и завершил '+totalStageCount()+' этапов! 💚🔥 Горжусь твоей дисциплиной.\\n\\nПримерный расход за день:\\n🏋️ Упражнения: '+Math.round(burn.workout)+' ккал\\n🚶 Шаги: '+Math.round(burn.steps)+' ккал\\n🔥 Всего: '+Math.round(burn.total)+' ккал\\n\\nЭто ориентировочная оценка, а не точное измерение. Отдохни и восстановись!');
+    } else {
+      alert('Этап завершён! Отличная работа 💚 Сделай перерыв и выпей воды перед следующим этапом.');
+    }
     return;
   }
 
@@ -1672,7 +1718,7 @@ function skipExercise() {
     clearInterval(timerInterval);
     timerInterval=null;
   }
-  finishExercise();
+  finishExercise(false);
 }
 
 function closeWorkout() {
@@ -1683,6 +1729,14 @@ function closeWorkout() {
   activeExercise=null;
   waitingForNextSet=false;
   document.getElementById('workoutModal').classList.remove('show');
+}
+
+function estimateDailyCalories(date) {
+  const weights=Object.keys(data.weights).sort();
+  const latestWeight=weights.length?Number(data.weights[weights[weights.length-1]]):0;
+  const workout=Number(data.workoutCalories?.[date])||0;
+  const steps=(Number(data.steps?.[date])||0)*latestWeight*0.00045;
+  return {workout,steps,total:workout+steps};
 }
 
 function average(vals) {
@@ -1707,31 +1761,48 @@ function renderStats() {
 
   const rows=[
     ['Вес','kg',data.weights],
+    ['ИМТ','bmi',data.weights],
     ['Упражнения','цикл.',data.workouts],
     ['Шаги','шаг.',data.steps]
   ];
 
   document.getElementById('statsBody').innerHTML=rows.map(([name,u,obj])=>{
-    const y=obj[yesterday];
+    const height=Number(data.profile.height)/100;
+    const metricValue=(date,value)=>{
+      if(u!=='bmi') return value;
+      return height>0&&value!==undefined&&value!==null
+        ?Number(value)/(height*height)
+        :undefined;
+    };
+    const y=metricValue(yesterday,obj[yesterday]);
 
     const week=dates.slice(-7)
       .filter(x=>x<d)
-      .map(x=>obj[x])
+      .map(x=>metricValue(x,obj[x]))
       .filter(x=>x!==undefined);
 
     const month=dates
       .filter(x=>x<d)
-      .map(x=>obj[x])
+      .map(x=>metricValue(x,obj[x]))
       .filter(x=>x!==undefined);
 
     const fmt=v=>
       v===undefined||v===null
       ?'—'
-      :(u==='kg'?Number(v).toFixed(1):Math.round(v).toLocaleString('ru-RU'))+' '+u;
+      :(u==='kg'||u==='bmi'?Number(v).toFixed(1):Math.round(v).toLocaleString('ru-RU'))+(u==='bmi'?'': ' '+u);
 
     return '<tr><td>'+name+'</td><td>'+fmt(y)+'</td><td>'+fmt(average(week))+'</td><td>'+fmt(average(month))+'</td></tr>';
   }).join('');
 
+  const h=Number(data.profile.height)/100;
+  const latestDate=Object.keys(data.weights).sort().pop();
+  const latestWeight=latestDate?Number(data.weights[latestDate]):0;
+  const bmi=h>0&&latestWeight>0?latestWeight/(h*h):null;
+  document.getElementById('bmiCurrent').textContent=bmi===null?'—':bmi.toFixed(1);
+  document.getElementById('bmiCategory').textContent=bmi===null?'Укажи рост и вес':bmi<18.5?'Недостаточная масса':bmi<25?'Нормальный диапазон':bmi<30?'Избыточная масса':'Высокий ИМТ';
+  if(!Number(data.profile.height)) {
+    document.getElementById('statsBody').insertAdjacentHTML('beforeend','<tr><td colspan="4" class="tiny">Для расчёта ИМТ укажи рост в настройках профиля.</td></tr>');
+  }
   renderBodyMeasurementStats();
 }
 
