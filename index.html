@@ -547,8 +547,7 @@
         <div class="weight-line">
           <span class="weight" id="homeWeight">—</span>
           <span class="unit">кг</span>
-        </div>
-        <div class="between">
+        </div>        <div class="between">
           <span class="sub" id="goalText">Цель ещё не задана</span>
           <span class="tiny" id="remainingText"></span>
         </div>
@@ -649,7 +648,7 @@
         <div class="notice">ИМТ = вес ÷ рост². Это ориентировочный показатель для взрослых, не диагноз и не оценка состава тела.</div>
       </div>
 
-      <div class="card">
+      <div class="card" id="bodyMeasuresStatsCard">
         <h2>Изменения параметров тела</h2>
         <div class="sub">Сравнение последнего замера с предыдущим и с первым сохранённым. Все изменения указаны в сантиметрах.</div>
         <table class="table" style="font-size:11px">
@@ -769,6 +768,7 @@
           <span>Включить замеры тела</span>
           <input id="measureEnabledMain" type="checkbox" checked style="width:22px;flex:0" onchange="toggleMeasures(this.checked)">
         </label>
+        <div id="measuresEditor">
         <div class="field">
           <label>Обхваты (см)</label>
           <div class="row">
@@ -786,6 +786,7 @@
         </div>
         <button class="btn full" onclick="saveMeasures()">Сохранить замеры</button>
         <button class="btn ghost full" style="margin-top:8px" onclick="keepMeasures()">Оставить прежние значения</button>
+        </div>
       </div>
 
       <div class="card">
@@ -944,6 +945,10 @@ data.steps=data.steps||{};
 data.water=data.water||{};
 data.weights=data.weights||{};
 data.workouts=data.workouts||{};
+data.workoutProgressByConfig=data.workoutProgressByConfig||{};
+const initialWorkoutConfig=(data.profile.program==='basic'?'basic':'plus')+'-'+((data.profile.program==='plus'&&data.warmupEnabled!==false)?'warmup':'no-warmup');
+if(!data.workoutProgressConfig) data.workoutProgressConfig=initialWorkoutConfig;
+if(!data.workoutProgressByConfig[data.workoutProgressConfig]) data.workoutProgressByConfig[data.workoutProgressConfig]={...data.workouts};
 data.workoutCalories=data.workoutCalories||{};
 data.workoutSeconds=data.workoutSeconds||{};
 data.measures=data.measures||{};
@@ -1060,11 +1065,21 @@ function saveWeight() {
 }
 
 function saveProfile() {
+  const nextProgram=document.getElementById('programInput').value;
+  const nextAge=document.getElementById('ageInput').value;
+  const nextHeight=document.getElementById('heightInput').value;
+  const nextGoal=document.getElementById('goalInput').value;
+  if(nextAge&&(Number(nextAge)<10||Number(nextAge)>110)) { alert('Возраст должен быть от 10 до 110 лет.'); return; }
+  if(nextHeight&&(Number(nextHeight)<100||Number(nextHeight)>230)) { alert('Рост должен быть от 100 до 230 см.'); return; }
+  if(nextGoal&&(Number(nextGoal)<25||Number(nextGoal)>300)) { alert('Целевой вес должен быть от 25 до 300 кг.'); return; }
   data.profile.name=document.getElementById('nameInput').value.trim();
-  data.profile.age=document.getElementById('ageInput').value;
-  data.profile.height=document.getElementById('heightInput').value;
-  data.profile.goal=document.getElementById('goalInput').value;
-  data.profile.program=document.getElementById('programInput').value;
+  data.profile.age=nextAge;
+  data.profile.height=nextHeight;
+  data.profile.goal=nextGoal;
+  const previousConfig=data.workoutProgressConfig;
+  data.workoutProgressByConfig[previousConfig]={...data.workouts};
+  data.profile.program=nextProgram;
+  activateWorkoutConfig();
 
   save();
   renderHome();
@@ -1086,6 +1101,8 @@ function loadSettings() {
   document.getElementById('measureEnabled').checked=data.reminders.measureEnabled!==false;
   updateNotificationStatus();
   document.getElementById('measureEnabledMain').checked=data.measureEnabled!==false;
+  document.getElementById('measuresEditor').style.display=data.measureEnabled!==false?'':'none';
+  document.getElementById('bodyMeasuresStatsCard').style.display=data.measureEnabled!==false?'':'none';
   document.getElementById('warmupEnabledInput').checked=data.warmupEnabled!==false;
   document.getElementById('warmupSettingCard').style.display=p.program==='plus'?'':'none';
 
@@ -1098,26 +1115,24 @@ function loadSettings() {
     document.getElementById(k).value=m[k]||'';
   });
 }
+function workoutConfigKey() {
+  return (data.profile.program==='basic'?'basic':'plus')+'-'+(data.profile.program==='plus'&&data.warmupEnabled!==false?'warmup':'no-warmup');
+}
+
+function activateWorkoutConfig() {
+  const key=workoutConfigKey();
+  if(!data.workoutProgressByConfig) data.workoutProgressByConfig={};
+  if(data.workoutProgressConfig) data.workoutProgressByConfig[data.workoutProgressConfig]={...data.workouts};
+  data.workouts={...(data.workoutProgressByConfig[key]||{})};
+  data.workoutProgressConfig=key;
+}
 
 function toggleWarmup(enabled) {
   const wasEnabled=warmupStageEnabled();
   if(wasEnabled===Boolean(enabled)) return;
-
+  data.workoutProgressByConfig[data.workoutProgressConfig]={...data.workouts};
   data.warmupEnabled=Boolean(enabled);
-
-  // Пересчитываем сохранённые значения, сохраняя число завершённых основных этапов.
-  if(data.profile.program==='plus') {
-    Object.keys(data.workouts).forEach(date=>{
-      const completed=Math.max(0,Number(data.workouts[date])||0);
-
-      // При включении разминки сдвигаем прогресс только если основные этапы уже были пройдены.
-      // Нулевой прогресс остаётся нулевым: разминка должна быть выполнена вручную.
-      data.workouts[date]=enabled
-        ?(completed===0?0:Math.min(stagePrograms.length+1,completed+1))
-        :Math.max(0,completed-1);
-    });
-  }
-
+  activateWorkoutConfig();
   save();
   renderHome();
 }
@@ -1154,8 +1169,15 @@ function saveReminders() {
 }
 
 function toggleMeasures(v) {
-  data.measureEnabled=v;
+  data.measureEnabled=Boolean(v);
+  const editor=document.getElementById('measuresEditor');
+  if(editor) editor.style.display=data.measureEnabled?'':'none';
+  const statsCard=document.getElementById('bodyMeasuresStatsCard');
+  if(statsCard) statsCard.style.display=data.measureEnabled?'':'none';
   save();
+  renderCalendarDay();
+  renderHistory();
+  if(document.getElementById('stats').classList.contains('active')) renderStats();
 }
 
 function isInstalledPWA() {
@@ -1303,6 +1325,7 @@ function checkDailyReminders() {
 }
 
 function saveMeasures() {
+  if(data.measureEnabled===false) return;
   const m={};
 
   ['chest','waist','biceps','thigh','hips','calf'].forEach(k=>{
@@ -1647,8 +1670,7 @@ const exerciseGuides = {
       'Приподними таз и удерживай корпус на руках и опорной ноге.',
       'Одну ногу оставь вытянутой вперёд, а второе колено согни и подтяни к корпусу.',
       'Плавно поменяй ноги местами: согни другую ногу, а первую вытяни. Чередуй стороны в течение подхода.'
-    ],
-    focus:'Ладони остаются под опорой, таз не падает на коврик, смена ног происходит без рывков.',
+    ],    focus:'Ладони остаются под опорой, таз не падает на коврик, смена ног происходит без рывков.',
     mistakes:'Не запрокидывай голову, не провисай в плечах и не пытайся подтянуть колено за счёт раскачивания корпуса.'
   },
   flat_3: {
@@ -2027,6 +2049,9 @@ function renderStats() {
 }
 
 function renderBodyMeasurementStats() {
+  const card=document.getElementById('bodyMeasuresStatsCard');
+  if(card) card.style.display=data.measureEnabled===false?'none':'';
+  if(data.measureEnabled===false) return;
   const metrics=[
     ['chest','Грудь'],
     ['waist','Талия'],
@@ -2094,7 +2119,7 @@ function renderCalendarDay() {
   const s=data.steps[d]||0;
   const water=data.water[d]||0;
   const cycles=data.workouts[d]||0;
-  const m=data.measures[d]||{};
+  const m=data.measureEnabled===false?{}:(data.measures[d]||{});
 
   const ms=Object.entries(m).map(([k,v])=>
     ({
@@ -2120,7 +2145,8 @@ function renderHistory() {
     ...Object.keys(data.weights),
     ...Object.keys(data.steps),
     ...Object.keys(data.workouts),
-    ...Object.keys(data.water)
+    ...Object.keys(data.water),
+    ...(data.measureEnabled===false?[]:Object.keys(data.measures))
   ])].sort().reverse().slice(0,10);
 
   document.getElementById('historyList').innerHTML=
@@ -2131,7 +2157,8 @@ function renderHistory() {
       '</span><span class="tag">'+
       (data.weights[d]?data.weights[d]+' кг · ':'')+
       (data.steps[d]||0)+' шагов · '+
-      (data.workouts[d]||0)+'/'+totalStageCount()+' этапов</span></div>'
+      (data.workouts[d]||0)+'/'+totalStageCount()+' этапов'+
+      (data.measureEnabled!==false&&Object.values(data.measures[d]||{}).some(v=>v!==''&&v!==null)?' · замеры':'')+'</span></div>'
     ).join('')
     :'Пока записей нет.';
 }
