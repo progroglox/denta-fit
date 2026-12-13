@@ -640,7 +640,7 @@
       <div class="card" id="resistanceBandPrompt" style="display:none">
         <div class="eyebrow">14-й день программы</div>
         <h2 style="margin-top:7px">Добавим фитнес-резину?</h2>
-        <p class="sub" style="line-height:1.55">Ты уже освоил базовые движения. Предлагаю добавить фитнес-резину: она даст дополнительное сопротивление в упражнениях на ягодицы и ноги. Начни с лёгкой резины, проверь её целостность и сохраняй правильную технику без боли и рывков.</p>
+        <p class="sub" style="line-height:1.55">Ты уже освоил базовые движения. Для дальнейшего прогресса предлагаю добавить фитнес-резину: она даст дополнительное сопротивление в упражнениях на ягодицы и ноги. Начни с лёгкой резины, проверь её целостность и сохраняй правильную технику без боли и рывков.</p>
         <button class="btn secondary full" onclick="enableResistanceBandFromPrompt()">Добавить упражнения с резинкой</button>
         <button class="btn ghost full" style="margin-top:8px" onclick="dismissBandPrompt()">Пока без резинки</button>
       </div>
@@ -1215,7 +1215,7 @@ function enableResistanceBandFromPrompt() {
   toggleResistanceBand(true);
   const card=document.getElementById('resistanceBandPrompt');
   if(card) card.style.display='none';
-  alert('Готово! В подходящих упражнениях появится фитнес-резинка, а время выполнения увеличится на 20 секунд.');
+  alert('Готово! В каждый из четырёх основных этапов добавлены боковые шаги с резинкой по 30 секунд. В подходящих упражнениях время увеличено на 20 секунд.');
 }
 
 function toggleWarmup(enabled) {
