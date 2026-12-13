@@ -745,6 +745,10 @@
           <label>Ежедневное взвешивание</label>
           <input id="weighTime" type="time" value="09:00">
         </div>
+        <label class="row sub">
+          <span>Напоминать о взвешивании</span>
+          <input id="weighEnabled" type="checkbox" checked style="width:22px;flex:0">
+        </label>
         <div class="field">
           <label>Замеры тела</label>
           <input id="measureTime" type="time" value="19:00">
@@ -754,7 +758,9 @@
           <input id="measureEnabled" type="checkbox" checked style="width:22px;flex:0">
         </label>
         <button class="btn full" onclick="saveReminders()">Сохранить напоминания</button>
-        <div class="notice">На iPhone уведомления PWA имеют ограничения. Настроим поддержку уведомлений отдельно и проверим её на твоём устройстве.</div>
+        <button class="btn secondary full" style="margin-top:8px" onclick="enableNotifications()">Разрешить уведомления</button>
+        <div class="notice" id="notificationStatus">Напоминания проверяются, пока Denta Fit открыт. Для уведомлений на экране блокировки добавь приложение на экран «Домой» и разреши уведомления.</div>
+        <div class="notice">Важно: если приложение полностью закрыто, напоминания пока не отправляются. Для фоновой доставки нужен отдельный сервер Web Push.</div>
       </div>
 
       <div class="card">
@@ -870,6 +876,16 @@
   </div>
 </div>
 
+<div id="reminderToast" role="status" aria-live="polite" style="display:none;position:fixed;z-index:20;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));max-width:590px;margin:0 auto;padding:14px 15px;border:1px solid var(--green);border-radius:16px;background:var(--panel);box-shadow:var(--shadow)">
+  <div style="display:flex;align-items:flex-start;gap:12px">
+    <div style="flex:1;min-width:0">
+      <div id="reminderToastTitle" style="font-weight:800;margin-bottom:4px">Напоминание</div>
+      <div id="reminderToastText" class="sub" style="line-height:1.45"></div>
+    </div>
+    <button class="btn ghost" style="min-height:34px;padding:5px 10px" onclick="hideReminderToast()" aria-label="Закрыть">✕</button>
+  </div>
+</div>
+
 <div class="modal" id="resetProgressModal">
   <div class="sheet">
     <h2>Вы точно уверены?</h2>
@@ -903,7 +919,9 @@ const defaultData=()=>({
   reminders:{
     weigh:'09:00',
     measure:'19:00',
-    measureEnabled:true
+    weighEnabled:true,
+    measureEnabled:true,
+    sent:{}
   },
   startDate:today()
 });
@@ -919,6 +937,9 @@ try {
 data.profile=data.profile||defaultData().profile;
 if(typeof data.warmupEnabled!=='boolean') data.warmupEnabled=true;
 data.reminders=data.reminders||defaultData().reminders;
+data.reminders.weighEnabled=data.reminders.weighEnabled!==false;
+data.reminders.measureEnabled=data.reminders.measureEnabled!==false;
+data.reminders.sent=data.reminders.sent||{};
 data.steps=data.steps||{};
 data.water=data.water||{};
 data.weights=data.weights||{};
@@ -1061,7 +1082,9 @@ function loadSettings() {
   document.getElementById('themeInput').value=data.theme||'dark';
   document.getElementById('weighTime').value=data.reminders.weigh||'09:00';
   document.getElementById('measureTime').value=data.reminders.measure||'19:00';
+  document.getElementById('weighEnabled').checked=data.reminders.weighEnabled!==false;
   document.getElementById('measureEnabled').checked=data.reminders.measureEnabled!==false;
+  updateNotificationStatus();
   document.getElementById('measureEnabledMain').checked=data.measureEnabled!==false;
   document.getElementById('warmupEnabledInput').checked=data.warmupEnabled!==false;
   document.getElementById('warmupSettingCard').style.display=p.program==='plus'?'':'none';
@@ -1085,8 +1108,13 @@ function toggleWarmup(enabled) {
   // Пересчитываем сохранённые значения, сохраняя число завершённых основных этапов.
   if(data.profile.program==='plus') {
     Object.keys(data.workouts).forEach(date=>{
-      const completed=Number(data.workouts[date])||0;
-      data.workouts[date]=Math.max(0,Math.min(totalStageCount(),completed+(enabled?1:-1)));
+      const completed=Math.max(0,Number(data.workouts[date])||0);
+
+      // При включении разминки сдвигаем прогресс только если основные этапы уже были пройдены.
+      // Нулевой прогресс остаётся нулевым: разминка должна быть выполнена вручную.
+      data.workouts[date]=enabled
+        ?(completed===0?0:Math.min(stagePrograms.length+1,completed+1))
+        :Math.max(0,completed-1);
     });
   }
 
@@ -1112,18 +1140,166 @@ function confirmResetProgress() {
 
 function saveReminders() {
   data.reminders={
-    weigh:document.getElementById('weighTime').value,
-    measure:document.getElementById('measureTime').value,
-    measureEnabled:document.getElementById('measureEnabled').checked
+    ...data.reminders,
+    weigh:document.getElementById('weighTime').value||'09:00',
+    measure:document.getElementById('measureTime').value||'19:00',
+    weighEnabled:document.getElementById('weighEnabled').checked,
+    measureEnabled:document.getElementById('measureEnabled').checked,
+    sent:data.reminders.sent||{}
   };
 
   save();
-  alert('Время сохранено. Для реальных уведомлений ещё настроим разрешения iPhone.');
+  checkDailyReminders();
+  alert('Настройки напоминаний сохранены.');
 }
 
 function toggleMeasures(v) {
   data.measureEnabled=v;
   save();
+}
+
+function isInstalledPWA() {
+  return window.navigator.standalone===true ||
+    window.matchMedia('(display-mode: standalone)').matches;
+}
+
+function updateNotificationStatus(message='') {
+  const status=document.getElementById('notificationStatus');
+  if(!status) return;
+
+  if(!('Notification' in window)) {
+    status.textContent='Браузер не поддерживает системные уведомления. Пока будут показываться напоминания внутри приложения.';
+    return;
+  }
+
+  if(Notification.permission==='granted') {
+    status.textContent='Уведомления разрешены. Напоминания будут приходить, пока приложение активно.';
+  } else if(Notification.permission==='denied') {
+    status.textContent='Уведомления запрещены в настройках iPhone. Разреши их для Denta Fit в настройках уведомлений.';
+  } else if(/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!isInstalledPWA()) {
+    status.textContent='Сначала добавь Denta Fit на экран «Домой»: Safari → Поделиться → На экран «Домой». Затем открой приложение с иконки и разреши уведомления.';
+  } else {
+    status.textContent='Нажми «Разрешить уведомления», чтобы получать системные напоминания, когда Denta Fit открыт.';
+  }
+
+  if(message) status.textContent=message;
+}
+
+async function enableNotifications() {
+  if(!('Notification' in window)) {
+    updateNotificationStatus('Системные уведомления не поддерживаются этим браузером. Внутренние напоминания останутся доступны.');
+    return;
+  }
+
+  if(/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!isInstalledPWA()) {
+    updateNotificationStatus('Сначала добавь Denta Fit на экран «Домой», затем открой его с иконки и повтори запрос.');
+    alert('На iPhone системные уведомления для веб-приложения доступны после добавления на экран «Домой».');
+    return;
+  }
+
+  try {
+    const permission=Notification.permission==='granted'
+      ?'granted'
+      :await Notification.requestPermission();
+
+    updateNotificationStatus();
+
+    if(permission==='granted') {
+      await showSystemReminder('Denta Fit','Уведомления включены. Напомним о взвешивании и замерах в выбранное время.','test');
+    } else {
+      alert('Разрешение на уведомления не предоставлено. Напоминания будут отображаться внутри приложения.');
+    }
+  } catch(error) {
+    updateNotificationStatus('Не удалось включить системные уведомления. Внутренние напоминания продолжат работать.');
+  }
+}
+
+async function showSystemReminder(title,body,tag) {
+  if(!('Notification' in window)||Notification.permission!=='granted') return false;
+
+  try {
+    if('serviceWorker' in navigator) {
+      const registration=await navigator.serviceWorker.ready;
+      await registration.showNotification(title,{
+        body,
+        icon:'./icon-192.png',
+        badge:'./icon-192.png',
+        tag:'denta-fit-'+tag,
+        renotify:true
+      });
+    } else {
+      new Notification(title,{body,tag:'denta-fit-'+tag});
+    }
+    return true;
+  } catch(error) {
+    return false;
+  }
+}
+
+function showReminderToast(title,body) {
+  const toast=document.getElementById('reminderToast');
+  if(!toast) return;
+  document.getElementById('reminderToastTitle').textContent=title;
+  document.getElementById('reminderToastText').textContent=body;
+  toast.style.display='block';
+}
+
+function hideReminderToast() {
+  const toast=document.getElementById('reminderToast');
+  if(toast) toast.style.display='none';
+}
+
+async function deliverReminder(title,body,tag) {
+  const shown=await showSystemReminder(title,body,tag);
+  if(!shown) showReminderToast(title,body);
+}
+
+function checkDailyReminders() {
+  if(document.visibilityState==='hidden') return;
+
+  const now=new Date();
+  const date=today();
+  const currentMinute=now.getHours()*60+now.getMinutes();
+  const sent=data.reminders.sent||(data.reminders.sent={});
+
+  const due=(time)=>{
+    const parts=String(time||'').split(':').map(Number);
+    if(parts.length!==2||!parts.every(Number.isFinite)) return null;
+    return parts[0]*60+parts[1];
+  };
+
+  const reminders=[
+    {
+      key:'weigh',
+      enabled:data.reminders.weighEnabled!==false,
+      time:data.reminders.weigh||'09:00',
+      title:'Время взвеситься',
+      body:'Запиши сегодняшний вес в Denta Fit.'
+    },
+    {
+      key:'measure',
+      enabled:data.reminders.measureEnabled!==false,
+      time:data.reminders.measure||'19:00',
+      title:'Время замеров тела',
+      body:'Запиши сегодняшние замеры тела в Denta Fit.'
+    }
+  ];
+
+  reminders.forEach(item=>{
+    const target=due(item.time);
+    const sentKey=date+':'+item.key;
+    if(!item.enabled||target===null||sent[sentKey]) return;
+
+    // Если приложение открыли вскоре после заданного времени, напомним с задержкой до 90 минут.
+    const delay=currentMinute-target;
+    if(delay<0||delay>90) return;
+
+    sent[sentKey]=true;
+    const keys=Object.keys(sent).sort();
+    keys.slice(0,Math.max(0,keys.length-30)).forEach(key=>delete sent[key]);
+    save();
+    deliverReminder(item.title,item.body,sentKey);
+  });
 }
 
 function saveMeasures() {
@@ -1968,8 +2144,15 @@ renderHome();
 renderCalendarDay();
 
 if('serviceWorker' in navigator && location.protocol!=='file:') {
-  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  navigator.serviceWorker.register('./sw.js')
+    .then(()=>checkDailyReminders())
+    .catch(()=>checkDailyReminders());
+} else {
+  checkDailyReminders();
 }
+
+document.addEventListener('visibilitychange',checkDailyReminders);
+setInterval(checkDailyReminders,30000);
 </script>
 </body>
 </html>
