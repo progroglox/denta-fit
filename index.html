@@ -1252,6 +1252,8 @@ function confirmResetProgress() {
   // не восстановился после переключения программы или разминки.
   data.workouts={};
   data.workoutSessions={};
+  selectedStageIndex=null;
+  selectedStageDate=today();
   data.workoutProgressByConfig={};
   data.workoutProgressConfig=workoutConfigKey();
   data.workoutProgressByConfig[data.workoutProgressConfig]={};
@@ -2425,6 +2427,9 @@ document.addEventListener('visibilitychange',()=>{
       timerInterval=null;
     }
     persistWorkoutSession();
+    updateExerciseSetInfo();
+  } else if(document.visibilityState==='visible'&&activeExercise) {
+    updateExerciseSetInfo();
   }
   checkDailyReminders();
 });
