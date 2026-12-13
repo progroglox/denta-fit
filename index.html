@@ -753,35 +753,6 @@
         <button class="btn full" onclick="saveProfile()">Сохранить профиль</button>
       </div>
 
-      <div class="card" id="warmupSettingCard">
-        <h2>Тренировка</h2>
-        <label class="row sub">
-          <span>Включить разминку в «Похудение+»</span>
-          <input id="warmupEnabledInput" type="checkbox" checked style="width:22px;flex:0" onchange="toggleWarmup(this.checked)">
-        </label>
-        <div class="notice">Если выключить разминку, программа будет состоять из четырёх основных этапов.</div>
-      </div>
-
-      <div class="card">
-        <h2>Внешний вид</h2>
-        <div class="field">
-          <label>Тема приложения</label>
-          <select id="themeInput" onchange="setTheme(this.value)">
-            <option value="dark">Глубокий чёрный</option>
-            <option value="light">Белая</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Шрифт приложения</label>
-          <select id="fontInput" onchange="setFont(this.value)">
-            <option value="system">Системный — стандартный</option>
-            <option value="rounded">Округлый</option>
-            <option value="serif">С засечками</option>
-            <option value="mono">Моноширинный</option>
-          </select>
-        </div>
-      </div>
-
       <div class="card">
         <h2>Напоминания</h2>
         <div class="field">
@@ -834,11 +805,41 @@
       </div>
 
       <div class="card">
+        <h2>Тренировка</h2>
+        <div id="warmupSettingCard">
+        <label class="row sub">
+          <span>Включить разминку в «Похудение+»</span>
+          <input id="warmupEnabledInput" type="checkbox" checked style="width:22px;flex:0" onchange="toggleWarmup(this.checked)">
+        </label>
+        <div class="notice">Если выключить разминку, программа будет состоять из четырёх основных этапов.</div>        </div>
+        <div class="divider" style="height:1px;background:var(--line);margin:16px 0"></div>
+        <h2 style="margin-bottom:10px">Внешний вид</h2>
+        <div class="field">
+          <label>Тема приложения</label>
+          <select id="themeInput" onchange="setTheme(this.value)">
+            <option value="dark">Глубокий чёрный</option>
+            <option value="light">Белая</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Шрифт приложения</label>
+          <select id="fontInput" onchange="setFont(this.value)">
+            <option value="system">Системный — стандартный</option>
+            <option value="rounded">Округлый</option>
+            <option value="serif">С засечками</option>
+            <option value="mono">Моноширинный</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
         <h2>Сброс прогресса</h2>
         <div class="sub">Сбросит отметки выполненных тренировочных этапов. Вес, шаги, вода, замеры, профиль и настройки останутся.</div>
         <button class="btn ghost full" style="margin-top:12px" onclick="openResetProgress()">Сбросить прогресс</button>
-        <div class="divider" style="height:1px;background:var(--line);margin:16px 0"></div>
-        <h2 style="margin-bottom:7px">Кэш приложения</h2>
+      </div>
+
+      <div class="card">
+        <h2>Сброс кэша</h2>
         <div class="sub">Очистит временные файлы Denta Fit и обновит страницу. Твои личные данные и прогресс тренировок останутся.</div>
         <button class="btn secondary full" style="margin-top:12px" onclick="openClearCache()">Очистить кэш</button>
       </div>
@@ -849,6 +850,7 @@
         <div class="notice">Данные хранятся локально в браузере этого iPhone. Не очищай данные Safari, если хочешь сохранить историю.</div>
       </div>
       <div class="screen-signature">&lt;3</div>
+          <div class="screen-signature">&lt;3</div>
     </section>
   </main>
 </div>
