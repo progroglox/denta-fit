@@ -407,30 +407,48 @@
     .sheet-actions { display:flex; gap:9px; }
     .sheet-actions button { flex:1; }
 
-    /* АНИМАЦИИ УПРАЖНЕНИЙ: суставная 2D-модель с непрерывной интерполяцией поз */
+    /* Премиальная 2D-сцена: многослойная иллюстрация атлета и мягкая динамическая подсветка */
     .animation-stage {
-      height:250px; margin:18px 0; border-radius:20px;
-      background:var(--panel2); position:relative; overflow:hidden;
+      height:270px; margin:18px 0; border-radius:22px;
+      background:
+        radial-gradient(ellipse at 52% 82%,rgba(38,190,126,.19),transparent 52%),
+        radial-gradient(ellipse at 50% 0%,rgba(79,142,112,.12),transparent 64%),
+        linear-gradient(145deg,#101914 0%,#0b110e 58%,#111b15 100%);
+      position:relative; overflow:hidden; isolation:isolate;
       display:flex; align-items:center; justify-content:center;
+      border:1px solid rgba(95,166,126,.17);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.035),inset 0 -18px 36px rgba(0,0,0,.2);
     }
     .animation-stage:before {
-      content:""; position:absolute; inset:0;
-      background:radial-gradient(ellipse at 50% 80%,var(--green2),transparent 68%);
-      opacity:.62; pointer-events:none;
+      content:""; position:absolute; inset:-35%; z-index:-1;
+      background:conic-gradient(from 180deg at 50% 55%,transparent 0deg,rgba(50,214,139,.075) 65deg,transparent 135deg,rgba(50,214,139,.045) 220deg,transparent 300deg);
+      animation:stageAura 13s linear infinite; pointer-events:none;
     }
+    .animation-stage:after {
+      content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+      background-image:linear-gradient(rgba(145,190,163,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(145,190,163,.035) 1px,transparent 1px);
+      background-size:28px 28px;
+      mask-image:linear-gradient(to bottom,transparent 0%,#000 38%,#000 88%,transparent 100%);
+      opacity:.55;
+    }
+    @keyframes stageAura { to { transform:rotate(360deg); } }
     .animation-floor {
-      position:absolute; bottom:25px; left:7%; width:86%; height:2px;
-      background:var(--line); border-radius:2px; opacity:.9;
+      position:absolute; bottom:27px; left:7%; width:86%; height:2px; z-index:1;
+      background:linear-gradient(90deg,transparent,rgba(75,210,145,.28),rgba(75,210,145,.58),rgba(75,210,145,.28),transparent);
+      border-radius:2px; opacity:.9; box-shadow:0 0 18px rgba(48,210,137,.16);
     }
     .exercise-canvas {
-      display:block; width:100%; height:100%; max-width:500px;
+      display:block; width:100%; height:100%; max-width:520px;
       position:relative; z-index:1;
     }
     .animation-caption {
-      position:absolute; left:12px; bottom:9px; z-index:2;
-      color:var(--muted); font-size:10px; letter-spacing:.2px;
-      padding:4px 7px; border-radius:8px; background:color-mix(in srgb,var(--panel) 70%,transparent);
+      position:absolute; left:12px; bottom:10px; z-index:3;
+      color:#b5c9bc; font-size:10px; letter-spacing:.2px;
+      padding:5px 8px; border:1px solid rgba(115,170,135,.19); border-radius:9px;
+      background:rgba(7,15,11,.72); backdrop-filter:blur(8px);
+      box-shadow:0 4px 16px rgba(0,0,0,.15);
     }
+    @media(prefers-reduced-motion:reduce) { .animation-stage:before { animation:none; } }
     @media(prefers-reduced-motion:reduce) {
       .screen.active { animation:none; }
     }
@@ -1030,7 +1048,7 @@ function startCycle() {
 
 /* АНИМАЦИЯ УПРАЖНЕНИЙ
    Сцены основаны на позах из двух присланных роликов.
-   Canvas рисует суставные сегменты и плавно интерполирует ключевые позы.
+   Canvas рисует многослойного 2D-персонажа с объёмными конечностями, одеждой, светом и плавной интерполяцией поз.
 */
 
 let exerciseAnimationFrame=null;
@@ -1232,104 +1250,167 @@ function smoothStep(t) { return t*t*(3-2*t); }
 
 function point(p,key,fallback) { return p[key]||fallback; }
 
-function drawSegment(ctx,a,b,width,color,alpha=1) {
+/* Органические формы тела: градиенты объёма, контур, мягкие блики и суставы. */
+function limbStroke(ctx,a,b,width,colors,alpha=1,highlight=true) {
   if(!a||!b) return;
+  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.max(1,Math.hypot(dx,dy));
+  const nx=-dy/len,ny=dx/len;
   ctx.save();
   ctx.globalAlpha=alpha;
   ctx.lineCap='round';
   ctx.lineJoin='round';
-  ctx.strokeStyle='rgba(0,0,0,.12)';
-  ctx.lineWidth=width+3;
-  ctx.beginPath(); ctx.moveTo(a[0]+1,a[1]+2); ctx.lineTo(b[0]+1,b[1]+2); ctx.stroke();
-  const grad=ctx.createLinearGradient(a[0],a[1],b[0],b[1]);
-  grad.addColorStop(0,color[0]); grad.addColorStop(1,color[1]);
-  ctx.strokeStyle=grad; ctx.lineWidth=width;
-  ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
-  ctx.restore();
-}
-
-function drawFoot(ctx,ankle,toe,alpha=1) {
-  drawSegment(ctx,ankle,toe,12,['#203d32','#172b24'],alpha);
-  ctx.save(); ctx.globalAlpha=alpha;
-  ctx.fillStyle='#254b3b'; ctx.beginPath(); ctx.arc(ankle[0],ankle[1],6,0,Math.PI*2); ctx.fill();
-  ctx.restore();
-}
-
-function drawArm(ctx,shoulder,elbow,wrist,alpha=1) {
-  drawSegment(ctx,shoulder,elbow,16,['#e7c2ae','#c9947c'],alpha);
-  drawSegment(ctx,elbow,wrist,12,['#e5bda7','#c9947c'],alpha);
-  ctx.save(); ctx.globalAlpha=alpha; ctx.fillStyle='#d5a28d';
-  ctx.beginPath(); ctx.arc(wrist[0],wrist[1],6,0,Math.PI*2); ctx.fill(); ctx.restore();
-}
-
-function drawLeg(ctx,hip,knee,ankle,toe,alpha=1) {
-  drawSegment(ctx,hip,knee,24,['#29473c','#1d332b'],alpha);
-  drawSegment(ctx,knee,ankle,19,['#263f35','#172d25'],alpha);
-  drawFoot(ctx,ankle,toe,alpha);
-  ctx.save(); ctx.globalAlpha=alpha; ctx.fillStyle='#355f4c';
-  ctx.beginPath(); ctx.arc(knee[0],knee[1],9,0,Math.PI*2); ctx.fill(); ctx.restore();
-}
-
-function drawTorso(ctx,shoulder,hip) {
-  ctx.save();
-  ctx.lineCap='round'; ctx.lineJoin='round';
-  drawSegment(ctx,shoulder,hip,29,['#f0f3ed','#cbded2'],1);
-  // Тёмная боковая линия подчёркивает контур корпуса и помогает читать наклон спины.
-  const dx=hip[0]-shoulder[0],dy=hip[1]-shoulder[1];
-  const len=Math.max(1,Math.hypot(dx,dy));
-  const nx=-dy/len,ny=dx/len;
-  ctx.strokeStyle='rgba(32,116,76,.7)'; ctx.lineWidth=3;
-  ctx.beginPath(); ctx.moveTo(shoulder[0]+nx*8,shoulder[1]+ny*8);
-  ctx.lineTo(hip[0]+nx*8,hip[1]+ny*8); ctx.stroke();
-  ctx.restore();
-}
-
-function drawHead(ctx,head,shoulder) {
-  const dx=shoulder[0]-head[0],dy=shoulder[1]-head[1];
-  const angle=Math.atan2(dy,dx);
-  ctx.save();
-  // Волосы и хвост за головой.
-  ctx.fillStyle='#26352e';
-  ctx.beginPath(); ctx.ellipse(head[0]+Math.cos(angle)*5+5,head[1]+Math.sin(angle)*5+3,13,16,angle,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(head[0]+8,head[1]+3);
-  ctx.quadraticCurveTo(head[0]+24,head[1]+4,head[0]+21,head[1]+18);
-  ctx.quadraticCurveTo(head[0]+15,head[1]+13,head[0]+8,head[1]+10); ctx.fill();
-  ctx.fillStyle='#d5a38e';
-  ctx.beginPath(); ctx.ellipse(head[0],head[1],11.5,14.5,angle*.18,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle='#26352e';
-  ctx.beginPath(); ctx.arc(head[0]-1,head[1]-7,11,Math.PI,Math.PI*2); ctx.quadraticCurveTo(head[0]+10,head[1]-4,head[0]+8,head[1]+2); ctx.quadraticCurveTo(head[0]+1,head[1]-2,head[0]-1,head[1]-7); ctx.fill();
-  ctx.restore();
-}
-
-function drawFitnessFigure(ctx,p) {
-  const shoulder=p.shoulder,hip=p.hip;
-  const fHip=point(p,'fHip',[hip[0]+2,hip[1]+3]);
-  const fToe=point(p,'fToe',p.toe);
-
-  // Тень на коврике.
-  ctx.save(); ctx.fillStyle='rgba(0,0,0,.13)';
-  ctx.beginPath(); ctx.ellipse(222,207,144,6,0,0,Math.PI*2); ctx.fill(); ctx.restore();
-
-  // Дальняя сторона тела, затем корпус и ближние конечности.
-  drawLeg(ctx,fHip,p.fKnee,p.fAnkle,fToe,.62);
-  drawArm(ctx,p.fShoulder,p.fElbow,p.fWrist,.62);
-  drawTorso(ctx,shoulder,hip);
-  drawLeg(ctx,hip,p.knee,p.ankle,p.toe,1);
-  drawArm(ctx,shoulder,p.elbow,p.wrist,1);
-
-  // Шея и голова.
-  drawSegment(ctx,[p.head[0]+4,p.head[1]+10],shoulder,9,['#d5a38e','#bd8873'],1);
-  drawHead(ctx,p.head,shoulder);
-
-  // Локти и плечи мягко сглаживаются круглыми суставами.
-  ctx.save();
-  for(const [pt,r,c] of [[shoulder,8,'#dcebe2'],[hip,8,'#477c62'],[p.elbow,6,'#d5a38e'],[p.knee,7,'#355f4c']]) {
-    ctx.fillStyle=c; ctx.beginPath(); ctx.arc(pt[0],pt[1],r,0,Math.PI*2); ctx.fill();
+  // Глубокая контактная тень и тонкий силуэт.
+  ctx.strokeStyle='rgba(0,0,0,.34)';
+  ctx.lineWidth=width+5;
+  ctx.beginPath();ctx.moveTo(a[0]+1.5,a[1]+2.5);ctx.lineTo(b[0]+1.5,b[1]+2.5);ctx.stroke();
+  ctx.strokeStyle=colors[2]||'rgba(8,20,14,.82)';
+  ctx.lineWidth=width+2.5;
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+  const grad=ctx.createLinearGradient(a[0]-nx*width*.5,a[1]-ny*width*.5,b[0]+nx*width*.5,b[1]+ny*width*.5);
+  grad.addColorStop(0,colors[0]);grad.addColorStop(.48,colors[1]);grad.addColorStop(1,colors[0]);
+  ctx.strokeStyle=grad;ctx.lineWidth=width;
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+  if(highlight){
+    ctx.strokeStyle='rgba(255,255,255,.20)';ctx.lineWidth=Math.max(2,width*.16);
+    ctx.beginPath();ctx.moveTo(a[0]+nx*width*.22, a[1]+ny*width*.22);ctx.lineTo(b[0]+nx*width*.22,b[1]+ny*width*.22);ctx.stroke();
+    ctx.strokeStyle='rgba(0,0,0,.12)';ctx.lineWidth=Math.max(1,width*.10);
+    ctx.beginPath();ctx.moveTo(a[0]-nx*width*.27, a[1]-ny*width*.27);ctx.lineTo(b[0]-nx*width*.27,b[1]-ny*width*.27);ctx.stroke();
   }
   ctx.restore();
 }
 
-function drawExerciseFrame(p) {
+function joint(ctx,p,r,colors) {
+  if(!p) return;
+  ctx.save();
+  const g=ctx.createRadialGradient(p[0]-r*.32,p[1]-r*.38,1,p[0],p[1],r*1.12);
+  g.addColorStop(0,colors[0]);g.addColorStop(.68,colors[1]);g.addColorStop(1,colors[2]||colors[1]);
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(p[0]+1.3,p[1]+2,r+1.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1],r,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1.1;ctx.stroke();
+  ctx.restore();
+}
+
+function drawFoot(ctx,ankle,toe,alpha=1) {
+  const dx=toe[0]-ankle[0],dy=toe[1]-ankle[1];
+  const heel=[ankle[0]-dx*.12,ankle[1]-dy*.12];
+  limbStroke(ctx,heel,toe,11,['#223d32','#172b24','#0b1c14'],alpha,true);
+  joint(ctx,ankle,5.3,['#3d725a','#244634','#152c20']);
+  ctx.save();ctx.globalAlpha=alpha;
+  ctx.fillStyle='rgba(190,224,201,.24)';ctx.beginPath();ctx.ellipse((heel[0]+toe[0])*.5,(heel[1]+toe[1])*.5-3,7,1.3,-.08,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
+function drawArm(ctx,shoulder,elbow,wrist,alpha=1) {
+  limbStroke(ctx,shoulder,elbow,15.5,['#f1cbb5','#dba98f','#9a6855'],alpha,true);
+  limbStroke(ctx,elbow,wrist,11.8,['#f0c7ae','#d6a085','#98644f'],alpha,true);
+  joint(ctx,elbow,6.1,['#f6d4bf','#dca98e','#a77560']);
+  joint(ctx,wrist,4.7,['#edc0a5','#d29a7e','#98634f']);
+  // Едва заметная линия предплечья придаёт руке объём.
+  const dx=wrist[0]-elbow[0],dy=wrist[1]-elbow[1],l=Math.max(1,Math.hypot(dx,dy)),nx=-dy/l,ny=dx/l;
+  ctx.save();ctx.globalAlpha=alpha*.28;ctx.strokeStyle='#fff0e4';ctx.lineWidth=1.4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(elbow[0]+nx*3,elbow[1]+ny*3);ctx.lineTo(wrist[0]+nx*2,wrist[1]+ny*2);ctx.stroke();ctx.restore();
+}
+
+function drawLeg(ctx,hip,knee,ankle,toe,alpha=1) {
+  limbStroke(ctx,hip,knee,24.5,['#355a49','#203d30','#0d2117'],alpha,true);
+  limbStroke(ctx,knee,ankle,18.5,['#2d4d3e','#1a3327','#0a1b12'],alpha,true);
+  joint(ctx,knee,8.5,['#527c64','#31533f','#193323']);
+  drawFoot(ctx,ankle,toe,alpha);
+  // Швы спортивных леггинсов.
+  const dx=knee[0]-hip[0],dy=knee[1]-hip[1],l=Math.max(1,Math.hypot(dx,dy)),nx=-dy/l,ny=dx/l;
+  ctx.save();ctx.globalAlpha=alpha*.28;ctx.strokeStyle='#91b79d';ctx.lineWidth=1.15;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(hip[0]+nx*7,hip[1]+ny*7);ctx.lineTo(knee[0]+nx*6,knee[1]+ny*6);ctx.stroke();ctx.restore();
+}
+
+function drawTorso(ctx,shoulder,hip) {
+  const dx=hip[0]-shoulder[0],dy=hip[1]-shoulder[1],len=Math.max(1,Math.hypot(dx,dy));
+  const ux=dx/len,uy=dy/len,nx=-uy,ny=ux;
+  const pt=(along,side,w)=>[shoulder[0]+ux*len*along+nx*w*side,shoulder[1]+uy*len*along+ny*w*side];
+  const a=pt(0,1,16),b=pt(.25,1,17),c=pt(.60,1,13),d=pt(1,1,18);
+  const e=pt(1,-1,18),f=pt(.60,-1,13),g=pt(.25,-1,17),h=pt(0,-1,16);
+  ctx.save();
+  ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=9;ctx.shadowOffsetY=3;
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);
+  ctx.quadraticCurveTo(b[0]+nx*2,b[1]+ny*2,c[0],c[1]);
+  ctx.quadraticCurveTo(d[0],d[1],e[0],e[1]);
+  ctx.quadraticCurveTo(f[0],f[1],g[0]-nx*2,g[1]-ny*2);
+  ctx.quadraticCurveTo(h[0],h[1],a[0],a[1]);ctx.closePath();
+  const grad=ctx.createLinearGradient(shoulder[0]-nx*18,shoulder[1]-ny*18,hip[0]+nx*18,hip[1]+ny*18);
+  grad.addColorStop(0,'#61d69a');grad.addColorStop(.32,'#27a96f');grad.addColorStop(.72,'#168456');grad.addColorStop(1,'#0e5e3d');
+  ctx.fillStyle=grad;ctx.fill();ctx.shadowColor='transparent';
+  ctx.strokeStyle='rgba(5,47,30,.9)';ctx.lineWidth=2;ctx.stroke();
+  // Тканевый блик и боковая тень.
+  ctx.save();ctx.clip();
+  ctx.strokeStyle='rgba(221,255,233,.34)';ctx.lineWidth=3.4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(shoulder[0]-nx*8,shoulder[1]-ny*8);ctx.quadraticCurveTo(shoulder[0]+ux*len*.25-nx*11,shoulder[1]+uy*len*.25-ny*11,shoulder[0]+ux*len*.48-nx*7,shoulder[1]+uy*len*.48-ny*7);ctx.stroke();
+  ctx.strokeStyle='rgba(0,35,20,.19)';ctx.lineWidth=8;
+  ctx.beginPath();ctx.moveTo(hip[0]+nx*10,hip[1]+ny*10);ctx.lineTo(shoulder[0]+nx*12,shoulder[1]+ny*12);ctx.stroke();
+  ctx.restore();
+  // Спортивный боковой шов.
+  ctx.strokeStyle='rgba(194,255,218,.36)';ctx.lineWidth=1.3;
+  ctx.beginPath();ctx.moveTo(pt(.25,1,14)[0],pt(.25,1,14)[1]);ctx.lineTo(pt(.70,1,12)[0],pt(.70,1,12)[1]);ctx.stroke();
+  ctx.restore();
+}
+
+function drawNeckAndHead(ctx,head,shoulder) {
+  const dir=head[0]<=shoulder[0]?-1:1;
+  const dx=shoulder[0]-head[0],dy=shoulder[1]-head[1],angle=Math.atan2(dy,dx);
+  const neckTop=[head[0]+Math.cos(angle)*9,head[1]+Math.sin(angle)*9];
+  limbStroke(ctx,[head[0]+dir*1,head[1]+8],shoulder,9,['#efc4a8','#d29b7f','#98614c'],1,false);
+  // Хвост волос позади головы.
+  ctx.save();
+  ctx.fillStyle='#18241f';
+  ctx.beginPath();ctx.moveTo(head[0]+dir*6,head[1]+1);
+  ctx.quadraticCurveTo(head[0]-dir*6,head[1]+7,head[0]-dir*17,head[1]+13);
+  ctx.quadraticCurveTo(head[0]-dir*25,head[1]+20,head[0]-dir*20,head[1]+29);
+  ctx.quadraticCurveTo(head[0]-dir*6,head[1]+23,head[0]+dir*5,head[1]+12);ctx.closePath();ctx.fill();
+  const skin=ctx.createRadialGradient(head[0]-3,head[1]-5,2,head[0],head[1],17);
+  skin.addColorStop(0,'#ffddc6');skin.addColorStop(.68,'#e7b69a');skin.addColorStop(1,'#bd8066');
+  ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(head[0],head[1],11.8,14.4,angle*.12,0,Math.PI*2);ctx.fill();
+  // Чёлка и собранные волосы.
+  ctx.fillStyle='#202b26';ctx.beginPath();
+  ctx.moveTo(head[0]-dir*11,head[1]-2);
+  ctx.quadraticCurveTo(head[0]-dir*7,head[1]-17,head[0]+dir*5,head[1]-14);
+  ctx.quadraticCurveTo(head[0]+dir*14,head[1]-8,head[0]+dir*10,head[1]+1);
+  ctx.quadraticCurveTo(head[0]+dir*3,head[1]-5,head[0]-dir*2,head[1]-5);
+  ctx.quadraticCurveTo(head[0]-dir*8,head[1]+1,head[0]-dir*11,head[1]-2);ctx.fill();
+  // Профиль лица: глаз, бровь, нос и спокойная линия губ.
+  const fx=head[0]+dir*7,fy=head[1]-1;
+  ctx.fillStyle='#382c28';ctx.beginPath();ctx.ellipse(fx,fy,1.2,1.55,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(74,44,35,.75)';ctx.lineWidth=1;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(fx-dir*1.8,fy-3.1);ctx.lineTo(fx+dir*.6,fy-3.4);ctx.stroke();
+  ctx.strokeStyle='rgba(151,82,70,.7)';ctx.lineWidth=.9;
+  ctx.beginPath();ctx.moveTo(head[0]+dir*9,head[1]+5);ctx.lineTo(head[0]+dir*6,head[1]+6);ctx.stroke();
+  // Маленькая резинка для волос.
+  ctx.fillStyle='#46c98a';ctx.beginPath();ctx.arc(head[0]-dir*14,head[1]+12,2.4,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
+function drawFitnessFigure(ctx,p,phase=0) {
+  const shoulder=p.shoulder,hip=p.hip;
+  const fHip=point(p,'fHip',[hip[0]+2,hip[1]+3]);
+  const fToe=point(p,'fToe',p.toe);
+  // Контактная тень динамически следует за корпусом.
+  ctx.save();ctx.fillStyle='rgba(0,0,0,.32)';ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=10;
+  ctx.beginPath();ctx.ellipse(222,207,130+Math.sin(phase*Math.PI*2)*2.5,5.5,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  // Дальняя сторона, корпус и ближняя сторона — так фигура не выглядит набором палочек.
+  drawLeg(ctx,fHip,p.fKnee,p.fAnkle,fToe,.72);
+  drawArm(ctx,p.fShoulder,p.fElbow,p.fWrist,.72);
+  drawTorso(ctx,shoulder,hip);
+  drawLeg(ctx,hip,p.knee,p.ankle,p.toe,1);
+  drawArm(ctx,shoulder,p.elbow,p.wrist,1);
+  drawNeckAndHead(ctx,p.head,shoulder);
+  joint(ctx,shoulder,7.8,['#75dfa8','#269968','#0c5d3d']);
+  joint(ctx,hip,8.2,['#5e9d76','#2d6547','#143b27']);
+}
+
+function drawRoundRect(ctx,x,y,w,h,r) {
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+
+function drawExerciseFrame(p,phase=0) {
   const canvas=document.getElementById('exerciseCanvas');
   if(!canvas) return;
   const rect=canvas.getBoundingClientRect();
@@ -1338,28 +1419,49 @@ function drawExerciseFrame(p) {
   const w=Math.round(rect.width*dpr),h=Math.round(rect.height*dpr);
   if(canvas.width!==w||canvas.height!==h) { canvas.width=w; canvas.height=h; }
   const ctx=canvas.getContext('2d');
-  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,w,h);
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
   const scale=Math.min(rect.width/420,rect.height/230);
   const ox=(rect.width-420*scale)/2,oy=(rect.height-230*scale)/2;
   ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
-
-  // Коврик и нижняя линия.
-  ctx.fillStyle='rgba(53,214,139,.08)';
-  ctx.fillRect(28,201,364,8);
-  ctx.strokeStyle='rgba(105,160,127,.23)'; ctx.lineWidth=1.5;
-  ctx.beginPath(); ctx.moveTo(23,210); ctx.lineTo(397,210); ctx.stroke();
-  drawFitnessFigure(ctx,p);
+  // Мягкие световые частицы и перспектива пола.
+  const glow=ctx.createRadialGradient(220,178,4,220,178,145);
+  glow.addColorStop(0,'rgba(39,194,125,.10)');glow.addColorStop(1,'rgba(39,194,125,0)');
+  ctx.fillStyle=glow;ctx.fillRect(20,18,380,195);
+  ctx.save();ctx.translate(0,3);
+  ctx.fillStyle='rgba(20,62,43,.48)';ctx.shadowColor='rgba(40,214,137,.14)';ctx.shadowBlur=17;
+  drawRoundRect(ctx,38,195,344,17,8);ctx.fill();ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(133,213,163,.22)';ctx.lineWidth=1;
+  drawRoundRect(ctx,38,195,344,17,8);ctx.stroke();
+  ctx.restore();
+  // Небольшие тактильные метки коврика.
+  ctx.save();ctx.strokeStyle='rgba(135,202,157,.12)';ctx.lineWidth=1;ctx.setLineDash([3,5]);
+  ctx.beginPath();ctx.moveTo(58,203);ctx.lineTo(362,203);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+  drawFitnessFigure(ctx,p,phase);
 }
 
 function poseAtProgress(motion,progress) {
   const frames=motion.frames;
-  let a=frames[0],b=frames[frames.length-1];
-  for(let i=0;i<frames.length-1;i++) {
-    if(progress>=frames[i].at&&progress<=frames[i+1].at) { a=frames[i]; b=frames[i+1]; break; }
-  }
+  let i=0;
+  while(i<frames.length-2 && progress>frames[i+1].at) i++;
+  const prev=frames[Math.max(0,i-1)];
+  const a=frames[i],b=frames[i+1];
+  const next=frames[Math.min(frames.length-1,i+2)];
   const span=Math.max(.0001,b.at-a.at);
-  const t=smoothStep(Math.max(0,Math.min(1,(progress-a.at)/span)));
-  return blendPose(a.pose,b.pose,t);
+  const t=Math.max(0,Math.min(1,(progress-a.at)/span));
+  const t2=t*t,t3=t2*t;
+  const h00=2*t3-3*t2+1,h10=t3-2*t2+t,h01=-2*t3+3*t2,h11=t3-t2;
+  const out={};
+  for(const key of Object.keys(a.pose)) {
+    const p0=prev.pose[key]||a.pose[key],p1=a.pose[key],p2=b.pose[key]||p1,p3=next.pose[key]||p2;
+    const dt0=Math.max(.0001,b.at-prev.at),dt1=Math.max(.0001,next.at-a.at);
+    const m1=[(p2[0]-p0[0])/dt0,(p2[1]-p0[1])/dt0];
+    const m2=[(p3[0]-p1[0])/dt1,(p3[1]-p1[1])/dt1];
+    out[key]=[
+      h00*p1[0]+h10*span*m1[0]+h01*p2[0]+h11*span*m2[0],
+      h00*p1[1]+h10*span*m1[1]+h01*p2[1]+h11*span*m2[1]
+    ];
+  }
+  return out;
 }
 
 function stopExerciseAnimation() {
@@ -1374,13 +1476,13 @@ function startExerciseAnimation(name) {
   exerciseAnimationStart=performance.now();
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(reduced) {
-    drawExerciseFrame(activeExerciseMotion.frames[0].pose);
+    drawExerciseFrame(activeExerciseMotion.frames[0].pose,0);
     return;
   }
   const tick=now=>{
     if(!activeExerciseMotion) return;
     const p=((now-exerciseAnimationStart)%activeExerciseMotion.duration)/activeExerciseMotion.duration;
-    drawExerciseFrame(poseAtProgress(activeExerciseMotion,p));
+    drawExerciseFrame(poseAtProgress(activeExerciseMotion,p),p);
     exerciseAnimationFrame=requestAnimationFrame(tick);
   };
   exerciseAnimationFrame=requestAnimationFrame(tick);
@@ -1411,7 +1513,7 @@ function showExercise() {
 }
 
 window.addEventListener('resize',()=>{
-  if(activeExerciseMotion) drawExerciseFrame(activeExerciseMotion.frames[0].pose);
+  if(activeExerciseMotion) drawExerciseFrame(activeExerciseMotion.frames[0].pose,0);
 });
 
 function toggleTimer() {
