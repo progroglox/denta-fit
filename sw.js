@@ -1,4 +1,4 @@
-const CACHE = 'denta-fit-daily-burn-band-v9';
+const CACHE = 'denta-fit-body-visual-v10';
 const ASSETS = [
   './',
   './index.html',
