@@ -503,6 +503,11 @@
       font-size:11px;
       line-height:1.45;
     }
+    .body-visual-card { overflow:hidden; }
+    .body-visual-wrap { width:100%; margin-top:12px; padding:10px 4px 0; border:1px solid var(--line); border-radius:18px; background:linear-gradient(180deg,var(--panel2),var(--panel)); }
+    .body-visual-svg { display:block; width:100%; height:auto; }
+    .body-visual-meta { margin-top:11px; color:var(--muted); font-size:12px; line-height:1.55; }
+    .body-visual-caption { margin-top:9px; color:var(--muted); font-size:11px; line-height:1.5; text-align:center; }
     @media(max-width:390px) {
       .guide-detail-grid { grid-template-columns:1fr; }
     }
@@ -666,6 +671,16 @@
         <div class="sub" id="bodyMeasuresStatsDate" style="margin-top:9px"></div>
         <div class="notice">Изменения считаются отдельно для каждого параметра по датам, когда он был записан. Знак «−» означает уменьшение, «+» — увеличение.</div>
       </div>
+
+      <div class="card body-visual-card">
+        <h2>Визуализация фигуры</h2>
+        <div class="sub">Три ракурса примерной формы тела по сохранённым данным.</div>
+        <div class="body-visual-wrap" id="bodyVisualWrap">
+          <svg id="bodyVisualSvg" class="body-visual-svg" viewBox="0 0 660 470" role="img" aria-label="Примерная женская фигура спереди, сбоку и сзади"></svg>
+        </div>
+        <div class="body-visual-meta" id="bodyVisualMeta"></div>
+        <div class="body-visual-caption">Примерное видение исходя из параметров. Изображение схематично и не является точной реконструкцией тела или медицинской оценкой.</div>
+      </div>
     </section>
 
     <section class="screen" id="calendar">
@@ -772,7 +787,10 @@
             <input id="biceps" type="number" placeholder="Бицепс">
             <input id="thigh" type="number" placeholder="Бедро">
           </div>
-          <input id="calf" type="number" placeholder="Икры">
+          <div class="row">
+            <input id="hips" type="number" placeholder="Бёдра">
+            <input id="calf" type="number" placeholder="Икры">
+          </div>
         </div>
         <button class="btn full" onclick="saveMeasures()">Сохранить замеры</button>
         <button class="btn ghost full" style="margin-top:8px" onclick="keepMeasures()">Оставить прежние значения</button>
@@ -1067,7 +1085,7 @@ function loadSettings() {
 
   const m=data.measures[today()]||{};
 
-  ['chest','waist','biceps','thigh','calf'].forEach(k=>{
+  ['chest','waist','biceps','thigh','hips','calf'].forEach(k=>{
     document.getElementById(k).value=m[k]||'';
   });
 }
@@ -1125,7 +1143,7 @@ function toggleMeasures(v) {
 function saveMeasures() {
   const m={};
 
-  ['chest','waist','biceps','thigh','calf'].forEach(k=>{
+  ['chest','waist','biceps','thigh','hips','calf'].forEach(k=>{
     const v=document.getElementById(k).value;
     if(v) m[k]=Number(v);
   });
@@ -1852,6 +1870,7 @@ function renderBodyMeasurementStats() {
     ['waist','Талия'],
     ['biceps','Бицепс'],
     ['thigh','Бедро'],
+    ['hips','Бёдра'],
     ['calf','Икры']
   ];
 
@@ -1921,6 +1940,7 @@ function renderCalendarDay() {
       waist:'Талия',
       biceps:'Бицепс',
       thigh:'Бедро',
+      hips:'Бёдра',
       calf:'Икры'
     }[k]+': '+v+' см')
   ).join('<br>');
