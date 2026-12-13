@@ -628,7 +628,7 @@
           <div id="cyclePreview"></div>
         </div>
         <button class="btn full" style="margin-top:13px" onclick="startCycle()" id="startCycleBtn">Начать цикл</button>
-        <div class="notice">После каждого цикла приложение напомнит сделать перерыв и выпить воды. Следующий цикл можно начать, когда будешь готов.</div>
+        <div class="notice">После каждого цикла приложение напомнит сделать перерыв. Следующий цикл можно начать, когда будешь готов.</div>
         <div class="between full-workout-time remaining-workout-time" id="remainingWorkoutPanel" style="display:none">
           <div>
             <div class="sub" id="remainingWorkoutLabel">Осталось этапов</div>
@@ -637,43 +637,6 @@
           <strong id="remainingWorkoutDuration">00:00</strong>
         </div>
       </div>
-      <div class="grid">
-        <div class="metric">
-          <div class="metric-icon">◉</div>
-          <div class="value" id="stepsValue">0</div>
-          <div class="sub">Шагов сегодня</div>
-          <div class="step-buttons">
-            <button onclick="addSteps(500)">+500</button>
-            <button onclick="addSteps(1000)">+1000</button>
-            <button onclick="addSteps(2000)">+2000</button>
-            <button onclick="addSteps(4000)">+4000</button>
-          </div>
-        </div>
-
-        <div class="metric">
-          <div class="metric-icon">♧</div>
-          <div class="value" id="waterValue">0 мл</div>
-          <div class="sub">Выпито воды</div>
-          <div class="step-buttons">
-            <button onclick="addWater(250)">+250 мл</button>
-            <button onclick="addWater(500)">+500 мл</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card" id="dailyBurnCard">
-        <div class="between">
-          <h2>Расход за сегодня</h2>
-          <span class="tag">≈ ккал</span>
-        </div>
-        <div class="weight" id="dailyBurnTotal" style="font-size:32px">0</div>
-        <div class="grid" style="margin-top:10px">
-          <div class="metric"><div class="sub">Упражнения</div><div class="value" id="dailyBurnWorkout">0 ккал</div></div>
-          <div class="metric"><div class="sub">Шаги</div><div class="value" id="dailyBurnSteps">0 ккал</div></div>
-        </div>
-        <div class="notice">Оценка учитывает только завершённые упражнения и записанные шаги. Пропущенные упражнения не засчитываются. Это приблизительный активный расход, не общий расход организма.</div>
-      </div>
-
       <div class="card" id="resistanceBandPrompt" style="display:none">
         <div class="eyebrow">14-й день программы</div>
         <h2 style="margin-top:7px">Пора попробовать фитнес-резину</h2>
@@ -688,7 +651,7 @@
       <h1>Статистика</h1>
       <div class="sub">Сравнение без учёта сегодняшнего дня в средних значениях.</div>
       <div class="card">
-        <h2>Активность и вес</h2>
+        <h2>Вес и тренировки</h2>
         <table class="table">
           <thead>
             <tr>
@@ -700,7 +663,7 @@
           </thead>
           <tbody id="statsBody"></tbody>
         </table>
-        <div class="notice">🟢 Вес · 🔵 Упражнения · 🟣 Шаги<br>*Среднее за период, сегодняшний день исключён.</div>
+        <div class="notice">🟢 Вес · 🔵 Тренировки<br>*Среднее за период, сегодняшний день исключён.</div>
       </div>
 
       <div class="card">
@@ -867,7 +830,7 @@
 
       <div class="card">
         <h2>Сброс прогресса</h2>
-        <div class="sub">Сбросит отметки выполненных тренировочных этапов. Вес, шаги, вода, замеры, профиль и настройки останутся.</div>
+        <div class="sub">Сбросит отметки выполненных тренировочных этапов. Вес, замеры, профиль и настройки останутся.</div>
         <button class="btn ghost full" style="margin-top:12px" onclick="openResetProgress()">Сбросить прогресс</button>
       </div>
 
@@ -984,7 +947,7 @@
 <div class="modal" id="clearCacheModal">
   <div class="sheet">
     <h2>Очистить кэш приложения?</h2>
-    <p class="sub">Будут удалены только временные файлы Denta Fit. Вес, шаги, вода, замеры, настройки и прогресс тренировок не удаляются. После очистки страница обновится.</p>
+    <p class="sub">Будут удалены только временные файлы Denta Fit. Вес, замеры, настройки и прогресс тренировок не удаляются. После очистки страница обновится.</p>
     <div class="sheet-actions">
       <button class="btn ghost" onclick="closeClearCache()">Отмена</button>
       <button class="btn" onclick="confirmClearCache()">Очистить</button>
@@ -1002,14 +965,10 @@ const defaultData=()=>({
   warmupEnabled:true,
   theme:'dark',
   font:'system',
-  steps:{},
-  water:{},
   weights:{},
   weightMood:null,
   weightMoodDate:'',
   workouts:{},
-  workoutCalories:{},
-  workoutSeconds:{},
   measures:{},
   measureEnabled:true,
   reminders:{
@@ -1037,16 +996,12 @@ data.reminders=data.reminders||defaultData().reminders;
 data.reminders.weighEnabled=data.reminders.weighEnabled!==false;
 data.reminders.measureEnabled=data.reminders.measureEnabled!==false;
 data.reminders.sent=data.reminders.sent||{};
-data.steps=data.steps||{};
-data.water=data.water||{};
 data.weights=data.weights||{};
 data.workouts=data.workouts||{};
 data.workoutProgressByConfig=data.workoutProgressByConfig||{};
 const initialWorkoutConfig=(data.profile.program==='basic'?'basic':'plus')+'-'+((data.profile.program==='plus'&&data.warmupEnabled!==false)?'warmup':'no-warmup');
 if(!data.workoutProgressConfig) data.workoutProgressConfig=initialWorkoutConfig;
 if(!data.workoutProgressByConfig[data.workoutProgressConfig]) data.workoutProgressByConfig[data.workoutProgressConfig]={...data.workouts};
-data.workoutCalories=data.workoutCalories||{};
-data.workoutSeconds=data.workoutSeconds||{};
 data.workoutSessions=data.workoutSessions||{};
 data.measures=data.measures||{};
 
@@ -1105,20 +1060,6 @@ function showScreen(id,button) {
   if(id==='stats') renderStats();
   if(id==='calendar') renderHistory();
   if(id==='settings') loadSettings();
-}
-
-function addSteps(n) {
-  const d=today();
-  data.steps[d]=(data.steps[d]||0)+n;
-  save();
-  renderHome();
-}
-
-function addWater(n) {
-  const d=today();
-  data.water[d]=(data.water[d]||0)+n;
-  save();
-  renderHome();
 }
 
 function openWeight() {
@@ -1714,14 +1655,6 @@ function renderHome() {
   document.getElementById('weightStartText').textContent=
     w===null?'Добавь первый замер веса':'Последняя запись: '+new Date(last+'T12:00:00').toLocaleDateString('ru-RU');
 
-  document.getElementById('stepsValue').textContent=(data.steps[today()]||0).toLocaleString('ru-RU');
-  document.getElementById('waterValue').textContent=(data.water[today()]||0)+' мл';
-
-  const burn=estimateDailyCalories(today());
-  document.getElementById('dailyBurnTotal').textContent=Math.round(burn.total);
-  document.getElementById('dailyBurnWorkout').textContent=Math.round(burn.workout)+' ккал';
-  document.getElementById('dailyBurnSteps').textContent=Math.round(burn.steps)+' ккал';
-
   const start=new Date((data.startDate||today())+'T00:00:00');
   const current=new Date(today()+'T00:00:00');
   const programDay=Math.floor((current-start)/86400000)+1;
@@ -2109,26 +2042,6 @@ function updateExerciseSetInfo() {
   }
 }
 
-function exerciseMet(exercise) {
-  const name=(exercise.name||'').toLowerCase();
-  if(name.includes('разминка')) return 3.5;
-  if(name.includes('прыж')) return 6.0;
-  if(name.includes('выпад')||name.includes('присед')||name.includes('мах')) return 5.0;
-  if(name.includes('планк')||name.includes('планка')||name.includes('мостик')) return 3.8;
-  return 3.5;
-}
-
-function recordCompletedExercise(exercise) {
-  const d=today();
-  const seconds=exerciseDurationSeconds(exercise);
-  const weights=Object.keys(data.weights).sort();
-  const latestWeight=weights.length?Number(data.weights[weights[weights.length-1]]):null;
-  if(!Number.isFinite(latestWeight)||latestWeight<=0) return;
-  const kcal=exerciseMet(exercise)*3.5*latestWeight/200*(seconds/60);
-  data.workoutCalories[d]=(Number(data.workoutCalories[d])||0)+kcal;
-  data.workoutSeconds[d]=(Number(data.workoutSeconds[d])||0)+seconds;
-}
-
 function persistWorkoutSession() {
   if(!activeExercise) return;
   if(!data.workoutSessions) data.workoutSessions={};
@@ -2145,7 +2058,6 @@ function persistWorkoutSession() {
 }
 
 function finishExercise(completed=true) {
-  if(completed && activeExercise) recordCompletedExercise(activeExercise);
   if(timerInterval) {
     clearInterval(timerInterval);
     timerInterval=null;
@@ -2170,10 +2082,9 @@ function showExercise(resume=false) {
     renderHome();
     const completedAll=cycleDone()>=totalStageCount();
     if(completedAll) {
-      const burn=estimateDailyCalories(today());
-      alert('НЕВЕРОЯТНО! Ты прошёл всю программу и завершил '+totalStageCount()+' этапов! 💚🔥 Горжусь твоей дисциплиной.\\n\\nПримерный расход за день:\\n🏋️ Упражнения: '+Math.round(burn.workout)+' ккал\\n🚶 Шаги: '+Math.round(burn.steps)+' ккал\\n🔥 Всего: '+Math.round(burn.total)+' ккал\\n\\nЭто ориентировочная оценка, а не точное измерение. Отдохни и восстановись!');
-    } else {
-      alert('Этап завершён! Отличная работа 💚 Сделай перерыв и выпей воды перед следующим этапом.');
+      alert('НЕВЕРОЯТНО! Ты прошёл всю программу и завершил '+totalStageCount()+' этапов! 💚🔥 Горжусь твоей дисциплиной.\\n\\nОтличная работа! Отдохни и дай организму восстановиться.');
+} else {
+      alert('Этап завершён! Отличная работа 💚 Сделай перерыв и продолжай, когда будешь готов.');
     }
     return;
   }
@@ -2292,14 +2203,6 @@ function dismissBandPrompt() {
   if(card) card.style.display='none';
 }
 
-function estimateDailyCalories(date) {
-  const weights=Object.keys(data.weights).sort();
-  const latestWeight=weights.length?Number(data.weights[weights[weights.length-1]]):0;
-  const workout=Number(data.workoutCalories?.[date])||0;
-  const steps=(Number(data.steps?.[date])||0)*latestWeight*0.0005;
-  return {workout,steps,total:workout+steps};
-}
-
 function average(vals) {
   return vals.length
     ?vals.reduce((a,b)=>a+b,0)/vals.length
@@ -2324,7 +2227,6 @@ function renderStats() {
     ['Вес','kg',data.weights],
     ['ИМТ','bmi',data.weights],
     ['Упражнения','цикл.',data.workouts],
-    ['Шаги','шаг.',data.steps]
   ];
 
   document.getElementById('statsBody').innerHTML=rows.map(([name,u,obj])=>{
@@ -2435,8 +2337,6 @@ function renderCalendarDay() {
   if(!d) return;
 
   const w=data.weights[d];
-  const s=data.steps[d]||0;
-  const water=data.water[d]||0;
   const cycles=data.workouts[d]||0;
   const m=data.measureEnabled===false?{}:(data.measures[d]||{});
 
@@ -2453,8 +2353,6 @@ function renderCalendarDay() {
 
   document.getElementById('calendarDetails').innerHTML=
     '<div class="exercise"><span>Вес</span><b>'+(w?w+' кг':'—')+'</b></div>'+
-    '<div class="exercise"><span>Шаги</span><b>'+s.toLocaleString('ru-RU')+'</b></div>'+
-    '<div class="exercise"><span>Вода</span><b>'+water+' мл</b></div>'+
     '<div class="exercise"><span>Выполнено этапов</span><b>'+cycles+'/'+totalStageCount()+'</b></div>'+
     '<div class="notice">'+(ms||'Замеры тела не записаны')+'</div>';
 }
@@ -2462,9 +2360,7 @@ function renderCalendarDay() {
 function renderHistory() {
   const dates=[...new Set([
     ...Object.keys(data.weights),
-    ...Object.keys(data.steps),
     ...Object.keys(data.workouts),
-    ...Object.keys(data.water),
     ...(data.measureEnabled===false?[]:Object.keys(data.measures))
   ])].sort().reverse().slice(0,10);
 
@@ -2475,7 +2371,6 @@ function renderHistory() {
       new Date(d+'T12:00:00').toLocaleDateString('ru-RU')+
       '</span><span class="tag">'+
       (data.weights[d]?data.weights[d]+' кг · ':'')+
-      (data.steps[d]||0)+' шагов · '+
       (data.workouts[d]||0)+'/'+totalStageCount()+' этапов'+
       (data.measureEnabled!==false&&Object.values(data.measures[d]||{}).some(v=>v!==''&&v!==null)?' · замеры':'')+'</span></div>'
     ).join('')
