@@ -1,4 +1,4 @@
-const CACHE = 'denta-fit-plus-five-stages-v6';
+const CACHE = 'denta-fit-plus-five-stages-v7';
 const ASSETS = [
   './',
   './index.html',
