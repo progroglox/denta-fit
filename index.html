@@ -583,6 +583,26 @@
         </div>
       </div>
 
+      <div class="card" id="dailyBurnCard">
+        <div class="between">
+          <h2>Расход за сегодня</h2>
+          <span class="tag">≈ ккал</span>
+        </div>
+        <div class="weight" id="dailyBurnTotal" style="font-size:32px">0</div>
+        <div class="grid" style="margin-top:10px">
+          <div class="metric"><div class="sub">Упражнения</div><div class="value" id="dailyBurnWorkout">0 ккал</div></div>
+          <div class="metric"><div class="sub">Шаги</div><div class="value" id="dailyBurnSteps">0 ккал</div></div>
+        </div>
+        <div class="notice">Оценка учитывает только завершённые упражнения и записанные шаги. Пропущенные упражнения не засчитываются. Это приблизительный активный расход, не общий расход организма.</div>
+      </div>
+
+      <div class="card" id="resistanceBandPrompt" style="display:none">
+        <div class="eyebrow">14-й день программы</div>
+        <h2 style="margin-top:7px">Пора попробовать фитнес-резину</h2>
+        <p class="sub" style="line-height:1.55">Ты уже освоил базовые движения. Можно постепенно добавить лёгкое сопротивление с фитнес-резиной, чтобы разнообразить нагрузку на ягодицы и ноги. Начни с лёгкой резины, проверь её целостность и выполняй движения без боли и рывков. Если техника пока нестабильна — продолжай без резины.</p>
+        <button class="btn secondary full" onclick="dismissBandPrompt()">Понятно</button>
+      </div>
+
       <div class="card">
         <div class="between">
           <h2>Тренировка на сегодня</h2>
@@ -1218,7 +1238,10 @@ function getStageExercises(stageIndex=cycleDone()) {
 }
 
 function exerciseDurationSeconds(exercise) {
-  return (exercise.seconds||0)*(exercise.sets||1)*(exercise.perSide?2:1);
+  const sets=exercise.sets||1;
+  const sides=exercise.perSide?2:1;
+  if(exercise.mode==='reps') return (exercise.reps||0)*3*sets*sides;
+  return (exercise.seconds||0)*sets*sides;
 }
 
 function formatDuration(totalSeconds) {
@@ -1287,6 +1310,16 @@ function renderHome() {
 
   document.getElementById('waterValue').textContent=
     (data.water[today()]||0)+' мл';
+
+  const burn=estimateDailyCalories(today());
+  document.getElementById('dailyBurnTotal').textContent=Math.round(burn.total);
+  document.getElementById('dailyBurnWorkout').textContent=Math.round(burn.workout)+' ккал';
+  document.getElementById('dailyBurnSteps').textContent=Math.round(burn.steps)+' ккал';
+  const start=new Date((data.startDate||today())+'T00:00:00');
+  const current=new Date(today()+'T00:00:00');
+  const programDay=Math.floor((current-start)/86400000)+1;
+  const bandPrompt=document.getElementById('resistanceBandPrompt');
+  bandPrompt.style.display=data.profile.program==='plus'&&programDay>=14&&!data.bandPromptDismissed?'':'none';
 
   cycleNumber=cycleDone();
   const totalStages=totalStageCount();
@@ -1731,11 +1764,18 @@ function closeWorkout() {
   document.getElementById('workoutModal').classList.remove('show');
 }
 
+function dismissBandPrompt() {
+  data.bandPromptDismissed=true;
+  save();
+  const card=document.getElementById('resistanceBandPrompt');
+  if(card) card.style.display='none';
+}
+
 function estimateDailyCalories(date) {
   const weights=Object.keys(data.weights).sort();
   const latestWeight=weights.length?Number(data.weights[weights[weights.length-1]]):0;
   const workout=Number(data.workoutCalories?.[date])||0;
-  const steps=(Number(data.steps?.[date])||0)*latestWeight*0.00045;
+  const steps=(Number(data.steps?.[date])||0)*latestWeight*0.0005;
   return {workout,steps,total:workout+steps};
 }
 
