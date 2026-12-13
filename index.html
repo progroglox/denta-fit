@@ -639,9 +639,10 @@
       </div>
       <div class="card" id="resistanceBandPrompt" style="display:none">
         <div class="eyebrow">14-й день программы</div>
-        <h2 style="margin-top:7px">Пора попробовать фитнес-резину</h2>
-        <p class="sub" style="line-height:1.55">Ты уже освоил базовые движения. Можно постепенно добавить лёгкое сопротивление с фитнес-резиной, чтобы разнообразить нагрузку на ягодицы и ноги. Начни с лёгкой резины, проверь её целостность и выполняй движения без боли и рывков. Если техника пока нестабильна — продолжай без резины.</p>
-        <button class="btn secondary full" onclick="dismissBandPrompt()">Понятно</button>
+        <h2 style="margin-top:7px">Добавим фитнес-резину?</h2>
+        <p class="sub" style="line-height:1.55">Ты уже освоил базовые движения. Фитнес-резина добавит сопротивление в упражнениях на ягодицы и ноги. Начни с лёгкой резины, проверь её целостность и сохраняй правильную технику без боли и рывков.</p>
+        <button class="btn secondary full" onclick="enableResistanceBandFromPrompt()">Добавить упражнения с резинкой</button>
+        <button class="btn ghost full" style="margin-top:8px" onclick="dismissBandPrompt()">Пока без резинки</button>
       </div>
 
       <div class="screen-signature">дента:3</div>
@@ -745,6 +746,11 @@
             <option value="basic">Похудение</option>
           </select>
         </div>
+        <label class="row sub" style="margin:12px 0">
+          <span>Добавить упражнения с фитнес-резинкой</span>
+          <input id="resistanceBandEnabledInput" type="checkbox" style="width:22px;flex:0" onchange="toggleResistanceBand(this.checked)">
+        </label>
+        <div class="tiny" style="margin:-5px 0 12px">Подходит для упражнений на ягодицы и ноги. Можно включить или отключить в любой момент.</div>
         <button class="btn full" onclick="saveProfile()">Сохранить профиль</button>
       </div>
 
@@ -999,7 +1005,7 @@ data.reminders.sent=data.reminders.sent||{};
 data.weights=data.weights||{};
 data.workouts=data.workouts||{};
 data.workoutProgressByConfig=data.workoutProgressByConfig||{};
-const initialWorkoutConfig=(data.profile.program==='basic'?'basic':'plus')+'-'+((data.profile.program==='plus'&&data.warmupEnabled!==false)?'warmup':'no-warmup');
+const initialWorkoutConfig=(data.profile.program==='basic'?'basic':'plus')+'-'+((data.profile.program==='plus'&&data.warmupEnabled!==false)?'warmup':'no-warmup')+'-'+(data.resistanceBandEnabled?'band':'no-band');
 if(!data.workoutProgressConfig) data.workoutProgressConfig=initialWorkoutConfig;
 if(!data.workoutProgressByConfig[data.workoutProgressConfig]) data.workoutProgressByConfig[data.workoutProgressConfig]={...data.workouts};
 data.workoutSessions=data.workoutSessions||{};
@@ -1146,6 +1152,7 @@ function loadSettings() {
   document.getElementById('heightInput').value=p.height||'';
   document.getElementById('goalInput').value=p.goal||'';
   document.getElementById('programInput').value=p.program||'plus';
+  document.getElementById('resistanceBandEnabledInput').checked=data.resistanceBandEnabled===true;
   document.getElementById('themeInput').value=data.theme||'dark';
   document.getElementById('fontInput').value=data.font||'system';
   applyFont(data.font||'system');
@@ -1170,7 +1177,7 @@ function loadSettings() {
   });
 }
 function workoutConfigKey() {
-  return (data.profile.program==='basic'?'basic':'plus')+'-'+(data.profile.program==='plus'&&data.warmupEnabled!==false?'warmup':'no-warmup');
+  return (data.profile.program==='basic'?'basic':'plus')+'-'+(data.profile.program==='plus'&&data.warmupEnabled!==false?'warmup':'no-warmup')+'-'+(data.resistanceBandEnabled?'band':'no-band');
 }
 
 function activateWorkoutConfig() {
@@ -1179,6 +1186,27 @@ function activateWorkoutConfig() {
   if(data.workoutProgressConfig) data.workoutProgressByConfig[data.workoutProgressConfig]={...data.workouts};
   data.workouts={...(data.workoutProgressByConfig[key]||{})};
   data.workoutProgressConfig=key;
+}
+
+function toggleResistanceBand(enabled) {
+  const next=Boolean(enabled);
+  if(Boolean(data.resistanceBandEnabled)===next) return;
+  data.workoutProgressByConfig[data.workoutProgressConfig]={...data.workouts};
+  data.resistanceBandEnabled=next;
+  activateWorkoutConfig();
+  if(next) data.bandPromptDismissed=true;
+  selectedStageIndex=null;
+  save();
+  renderHome();
+}
+
+function enableResistanceBandFromPrompt() {
+  data.bandPromptDismissed=true;
+  document.getElementById('resistanceBandEnabledInput').checked=true;
+  toggleResistanceBand(true);
+  const card=document.getElementById('resistanceBandPrompt');
+  if(card) card.style.display='none';
+  alert('Готово! В подходящих упражнениях появится фитнес-резинка, а время выполнения увеличится на 20 секунд.');
 }
 
 function toggleWarmup(enabled) {
@@ -1477,21 +1505,21 @@ const stagePrograms = [
     exercises:[
       {name:'Рельеф — обратные скручивания с подъёмом таза',mode:'timed',seconds:30,sets:2,guide:'relief_4'},
       {name:'Плоский живот — подъём колена в обратном столе',mode:'timed',seconds:10,sets:4,perSide:true,guide:'flat_4'},
-      {name:'Нижняя линия — ягодичный мостик',mode:'timed',seconds:60,sets:1,guide:'extra_glute_bridge'}
+      {name:'Нижняя линия — ягодичный мостик',mode:'timed',seconds:60,sets:1,guide:'extra_glute_bridge',bandEligible:true}
     ]
   }
 ];
 
 const plusStageExtras = [
   [
-    {name:'Нижняя линия — махи назад на четвереньках',mode:'timed',seconds:60,sets:1,guide:'extra_donkey'}
+    {name:'Нижняя линия — махи назад на четвереньках',mode:'timed',seconds:60,sets:1,guide:'extra_donkey',bandEligible:true}
   ],
   [
-    {name:'Нижняя линия — мостик с коленками в стороны',mode:'timed',seconds:60,sets:1,guide:'extra_bridge_abduction'}
+    {name:'Нижняя линия — мостик с коленками в стороны',mode:'timed',seconds:60,sets:1,guide:'extra_bridge_abduction',bandEligible:true}
   ],
   [
-    {name:'Нижняя линия — диагональный выпад',mode:'timed',seconds:40,sets:1,guide:'extra_diagonal_lunge'},
-    {name:'Нижняя линия — выпады назад',mode:'timed',seconds:40,sets:1,guide:'extra_reverse_lunge'}
+    {name:'Нижняя линия — диагональный выпад',mode:'timed',seconds:40,sets:1,guide:'extra_diagonal_lunge',bandEligible:true},
+    {name:'Нижняя линия — выпады назад',mode:'timed',seconds:40,sets:1,guide:'extra_reverse_lunge',bandEligible:true}
   ],
   []
 ];
@@ -1525,9 +1553,17 @@ function getStageExercises(stageIndex=cycleDone()) {
     if(warmupStageEnabled()&&stageIndex===0) return warmupExercises.map(x=>({...x}));
     const workoutIndex=stageIndex-(warmupStageEnabled()?1:0);
     const selected=stagePrograms[workoutIndex].exercises.map(x=>({...x}));
-    return selected.concat(plusStageExtras[workoutIndex].map(x=>({...x})));
+    return selected.concat(plusStageExtras[workoutIndex].map(x=>({...x}))).map(applyResistanceBand);
   }
-  return stagePrograms[stageIndex].exercises.map(x=>({...x}));
+  return stagePrograms[stageIndex].exercises.map(x=>({...x})).map(applyResistanceBand);
+}
+
+function applyResistanceBand(exercise) {
+  if(data.resistanceBandEnabled&&exercise.bandEligible) {
+    exercise.name+=' с резинкой';
+    exercise.seconds=(Number(exercise.seconds)||0)+20;
+  }
+  return exercise;
 }
 
 function exerciseDurationSeconds(exercise) {
@@ -1659,7 +1695,7 @@ function renderHome() {
   const current=new Date(today()+'T00:00:00');
   const programDay=Math.floor((current-start)/86400000)+1;
   const bandPrompt=document.getElementById('resistanceBandPrompt');
-  bandPrompt.style.display=data.profile.program==='plus'&&programDay>=14&&!data.bandPromptDismissed?'':'none';
+  bandPrompt.style.display=programDay>=14&&!data.resistanceBandEnabled&&!data.bandPromptDismissed?'':'none';
 
   cycleNumber=cycleDone();
   const totalStages=totalStageCount();
