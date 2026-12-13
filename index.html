@@ -672,15 +672,6 @@
         <div class="notice">Изменения считаются отдельно для каждого параметра по датам, когда он был записан. Знак «−» означает уменьшение, «+» — увеличение.</div>
       </div>
 
-      <div class="card body-visual-card">
-        <h2>Визуализация фигуры</h2>
-        <div class="sub">Три ракурса примерной формы тела по сохранённым данным.</div>
-        <div class="body-visual-wrap" id="bodyVisualWrap">
-          <svg id="bodyVisualSvg" class="body-visual-svg" viewBox="0 0 660 470" role="img" aria-label="Примерная женская фигура спереди, сбоку и сзади"></svg>
-        </div>
-        <div class="body-visual-meta" id="bodyVisualMeta"></div>
-        <div class="body-visual-caption">Примерное видение исходя из параметров. Изображение схематично и не является точной реконструкцией тела или медицинской оценкой.</div>
-      </div>
     </section>
 
     <section class="screen" id="calendar">
@@ -1862,110 +1853,6 @@ function renderStats() {
     document.getElementById('statsBody').insertAdjacentHTML('beforeend','<tr><td colspan="4" class="tiny">Для расчёта ИМТ укажи рост в настройках профиля.</td></tr>');
   }
   renderBodyMeasurementStats();
-  renderBodyVisual();
-}
-
-function renderBodyVisual() {
-  const heightCm=Number(data.profile.height)||0;
-  const weightDates=Object.keys(data.weights).sort();
-  const weightDate=weightDates[weightDates.length-1];
-  const weight=weightDate?Number(data.weights[weightDate]):0;
-  const bmi=heightCm>0&&weight>0?weight/Math.pow(heightCm/100,2):null;
-  const latestMetric=key=>{
-    const dates=Object.keys(data.measures).sort().filter(date=>{
-      const value=data.measures[date]?.[key];
-      return value!==undefined&&value!==null&&Number.isFinite(Number(value))&&Number(value)>0;
-    });
-    return dates.length?Number(data.measures[dates[dates.length-1]][key]):null;
-  };
-  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-  const full=bmi===null?1:clamp(1+(bmi-22)*.018,.78,1.32);
-  const estimate=(key,base,slope,min,max)=>{
-    const actual=latestMetric(key);
-    return actual||clamp(base+(bmi===null?0:(bmi-22)*slope),min,max);
-  };
-  const chest=estimate('chest',88,1.35,72,125);
-  const waist=estimate('waist',71,2.1,58,125);
-  const hips=estimate('hips',96,1.75,78,145);
-  const thigh=estimate('thigh',55,1.2,42,88);
-  const calf=estimate('calf',36,.65,28,55);
-  const biceps=estimate('biceps',27,.55,20,45);
-  const heightScale=heightCm?clamp(heightCm/165,.88,1.12):1;
-  const chestRatio=clamp(chest/88,.78,1.38);
-  const waistRatio=clamp(waist/71,.72,1.55);
-  const hipRatio=clamp(hips/96,.78,1.48);
-  const thighRatio=clamp(thigh/55,.78,1.45);
-  const calfRatio=clamp(calf/36,.78,1.4);
-  const armWidth=clamp(9*Math.pow(biceps/27,.45),7.5,13.5);
-  const shoulder=clamp(29*(.7*chestRatio+.3*full),24,41);
-  const bust=clamp(34*chestRatio,27,48);
-  const waistW=clamp(25*waistRatio,19,42);
-  const hip=clamp(38*hipRatio,29,55);
-  const thighW=clamp(22*thighRatio,17,34);
-  const calfW=clamp(14*calfRatio,10.5,21);
-  const bustDepth=clamp(17*Math.sqrt(chest/88),14,25);
-  const waistDepth=clamp(14*Math.sqrt(waist/71),11,23);
-  const sideHipDepth=clamp(22*Math.sqrt(hips/96),17,31);
-  const scaleY='translate(0 '+(425-440*heightScale)+') scale('+heightScale+')';
-
-  const head=(cx,sideView)=>'<ellipse cx="'+cx+'" cy="37" rx="15.5" ry="21" fill="url(#skin)" stroke="#806153" stroke-width="1.1"/>'+
-    '<path d="M '+(cx-15)+' 42 C '+(cx-19)+' 20 '+(cx-8)+' 12 '+(cx+2)+' 14 C '+(cx+14)+' 14 '+(cx+19)+' 25 '+(cx+15)+' 43 C '+(cx+12)+' 28 '+(cx+5)+' 24 '+(cx-3)+' 25 C '+(cx-8)+' 31 '+(cx-10)+' 38 '+(cx-15)+' 42Z" fill="#493a37"/>'+
-    (sideView?'<path d="M '+(cx+12)+' 36 Q '+(cx+20)+' 40 '+(cx+14)+' 47" fill="none" stroke="#806153" stroke-width="1.2"/>':'');
-
-  const legs=cx=>{
-    const left='M '+(cx-5)+' 263 C '+(cx-13)+' 280 '+(cx-thighW*.72)+' 296 '+(cx-thighW)+' 319 C '+(cx-thighW*1.07)+' 342 '+(cx-calfW*1.18)+' 361 '+(cx-calfW)+' 389 L '+(cx-calfW*.9)+' 416 Q '+(cx-calfW*.9)+' 424 '+(cx-2)+' 423 L '+(cx-1)+' 389 C '+(cx-2)+' 365 '+(cx-thighW*.18)+' 343 '+cx+' 319 C '+(cx-1)+' 296 '+(cx-1)+' 280 '+(cx+2)+' 267Z';
-    const right='M '+(cx+5)+' 263 C '+(cx+13)+' 280 '+(cx+thighW*.72)+' 296 '+(cx+thighW)+' 319 C '+(cx+thighW*1.07)+' 342 '+(cx+calfW*1.18)+' 361 '+(cx+calfW)+' 389 L '+(cx+calfW*.9)+' 416 Q '+(cx+calfW*.9)+' 424 '+(cx+2)+' 423 L '+(cx+1)+' 389 C '+(cx+2)+' 365 '+(cx+thighW*.18)+' 343 '+cx+' 319 C '+(cx+1)+' 296 '+(cx+1)+' 280 '+(cx-2)+' 267Z';
-    return '<path d="'+left+'" fill="url(#skin)" stroke="#806153" stroke-width="1.1"/><path d="'+right+'" fill="url(#skin)" stroke="#806153" stroke-width="1.1"/>';
-  };
-
-  const torso=(cx,back)=>{
-    const upperBust=back?bust*.94:bust;
-    const d='M '+(cx-9)+' 65 C '+(cx-10)+' 79 '+(cx-16)+' 87 '+(cx-shoulder)+' 96 C '+(cx-shoulder-4)+' 108 '+(cx-upperBust*.95)+' 123 '+(cx-upperBust)+' 140 C '+(cx-upperBust*.95)+' 158 '+(cx-waistW*.9)+' 180 '+(cx-waistW)+' 203 C '+(cx-waistW*.98)+' 224 '+(cx-hip)+' 241 '+(cx-hip)+' 258 C '+(cx-hip)+' 275 '+(cx-14)+' 288 '+cx+' 293 C '+(cx+14)+' 288 '+(cx+hip)+' 275 '+(cx+hip)+' 258 C '+(cx+hip)+' 241 '+(cx+waistW*.98)+' 224 '+(cx+waistW)+' 203 C '+(cx+waistW*.9)+' 180 '+(cx+upperBust*.95)+' 158 '+(cx+upperBust)+' 140 C '+(cx+upperBust*.95)+' 123 '+(cx+shoulder+4)+' 108 '+(cx+shoulder)+' 96 C '+(cx+16)+' 87 '+(cx+10)+' 79 '+(cx+9)+' 65Z';
-    return '<path d="'+d+'" fill="url(#skin)" stroke="#806153" stroke-width="1.2"/>';
-  };
-
-  const arms=cx=>{
-    const start=shoulder-2;
-    const x=shoulder+9;
-    const d1='M '+(cx-start)+' 101 C '+(cx-x)+' 123 '+(cx-x-3)+' 150 '+(cx-x-1)+' 174 C '+(cx-x+1)+' 198 '+(cx-x-1)+' 221 '+(cx-x-2)+' 241';
-    const d2='M '+(cx+start)+' 101 C '+(cx+x)+' 123 '+(cx+x+3)+' 150 '+(cx+x+1)+' 174 C '+(cx+x-1)+' 198 '+(cx+x+1)+' 221 '+(cx+x+2)+' 241';
-    return '<g fill="none" stroke="url(#skin)" stroke-width="'+armWidth+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+d1+'"/><path d="'+d2+'"/></g>'+
-      '<g fill="url(#skin)" stroke="#806153" stroke-width=".7"><ellipse cx="'+(cx-x-2)+'" cy="246" rx="5.5" ry="8"/><ellipse cx="'+(cx+x+2)+'" cy="246" rx="5.5" ry="8"/></g>';
-  };
-
-  const front=(cx,back)=>{
-    const features=back
-      ?'<path d="M '+cx+' 104 Q '+(cx-5)+' 153 '+cx+' 190 Q '+(cx+4)+' 224 '+cx+' 265" fill="none" stroke="#8d6958" stroke-width="1.2" opacity=".55"/><path d="M '+(cx-shoulder*.68)+' 125 Q '+(cx-15)+' 147 '+(cx-10)+' 163 M '+(cx+shoulder*.68)+' 125 Q '+(cx+15)+' 147 '+(cx+10)+' 163" fill="none" stroke="#8d6958" stroke-width="1.1" opacity=".45"/>'
-      :'<path d="M '+(cx-17)+' 111 Q '+cx+' 105 '+(cx+17)+' 111" fill="none" stroke="#8d6958" stroke-width="1.1" opacity=".5"/><path d="M '+cx+' 191 Q '+(cx-2)+' 201 '+cx+' 209" fill="none" stroke="#8d6958" stroke-width="1" opacity=".38"/>';
-    return '<g transform="'+scaleY+'">'+legs(cx)+arms(cx)+torso(cx,back)+head(cx,false)+features+'</g>';
-  };
-
-  const side=cx=>{
-    const d='M '+(cx-4)+' 65 C '+(cx-9)+' 81 '+(cx-19)+' 88 '+(cx-18)+' 108 C '+(cx-17)+' 128 '+(cx-12)+' 145 '+(cx-17)+' 166 C '+(cx-22)+' 186 '+(cx-18)+' 208 '+(cx-10)+' 226 C '+(cx-4)+' 242 '+(cx-2)+' 254 '+(cx-5)+' 270 C '+(cx-15)+' 292 '+(cx-18)+' 318 '+(cx-16)+' 343 C '+(cx-14)+' 372 '+(cx-18)+' 397 '+(cx-17)+' 418 L '+(cx-3)+' 423 L '+(cx+24)+' 423 Q '+(cx+30)+' 423 '+(cx+27)+' 416 L '+(cx+16)+' 410 C '+(cx+17)+' 382 '+(cx+21)+' 357 '+(cx+18)+' 335 C '+(cx+16)+' 312 '+(cx+11)+' 294 '+(cx+9)+' 278 C '+(cx+8)+' 261 '+(cx+sideHipDepth)+' 250 '+(cx+sideHipDepth)+' 232 C '+(cx+sideHipDepth+2)+' 212 '+(cx+bustDepth)+' 194 '+(cx+bustDepth)+' 174 C '+(cx+bustDepth+1)+' 152 '+(cx+bustDepth)+' 143 '+(cx+bustDepth)+' 131 C '+(cx+bustDepth-1)+' 114 '+(cx+10)+' 99 '+(cx+7)+' 86 C '+(cx+4)+' 77 '+(cx+3)+' 70 '+(cx+4)+' 65Z';
-    const arm='M '+(cx-6)+' 101 C '+(cx-14)+' 124 '+(cx-13)+' 149 '+(cx-10)+' 173 C '+(cx-7)+' 198 '+(cx-7)+' 220 '+(cx-5)+' 239';
-    const detail='M '+(cx-10)+' 198 Q '+(cx+waistDepth)+' 208 '+(cx+14)+' 220 M '+(cx+10)+' 260 Q '+(cx+18)+' 270 '+(cx+8)+' 281';
-    return '<g transform="'+scaleY+'"><path d="'+d+'" fill="url(#skin)" stroke="#806153" stroke-width="1.2"/><path d="'+arm+'" fill="none" stroke="#b98f7b" stroke-width="'+armWidth+'" stroke-linecap="round"/><path d="'+detail+'" fill="none" stroke="#8d6958" opacity=".35"/>'+head(cx,true)+'</g>';
-  };
-
-  const svg='<defs><linearGradient id="skin" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#dfbba5"/><stop offset=".48" stop-color="#c99e87"/><stop offset="1" stop-color="#a77e6c"/></linearGradient></defs>'+
-    front(110,false)+side(330)+front(550,true)+
-    '<g fill="var(--muted)" font-size="15" font-weight="700" text-anchor="middle"><text x="110" y="456">Спереди</text><text x="330" y="456">Сбоку</text><text x="550" y="456">Сзади</text></g>';
-  document.getElementById('bodyVisualSvg').innerHTML=svg;
-
-  const details=[];
-  if(heightCm) details.push('Рост: '+heightCm+' см');
-  if(weight) details.push('Вес: '+weight.toFixed(1)+' кг');
-  if(bmi!==null) details.push('ИМТ: '+bmi.toFixed(1));
-  const measured=[];
-  if(latestMetric('chest')) measured.push('грудь');
-  if(latestMetric('waist')) measured.push('талия');
-  if(latestMetric('hips')) measured.push('бёдра');
-  if(latestMetric('thigh')) measured.push('бедро');
-  if(latestMetric('calf')) measured.push('икры');
-  document.getElementById('bodyVisualMeta').textContent=
-    (details.length?details.join(' · '):'Рост и вес пока не указаны.')+
-    (measured.length?' Замеры учтены: '+measured.join(', ')+'.':' Для уточнения силуэта добавь обхваты в настройках.')+
-    ' Неуказанные параметры заменяются усреднёнными оценками.';
 }
 
 function renderBodyMeasurementStats() {
