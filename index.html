@@ -1757,7 +1757,8 @@ function startCycle() {
     waitingForNextSet=Boolean(session.waitingForNextSet)&&currentSet<(activeExercise.sets||1);
     timerTotal=exerciseDurationSeconds({...activeExercise,sets:1});
     if(activeExercise.mode==='reps') timerTotal=(activeExercise.reps||0)*3*(activeExercise.perSide?2:1);
-    timerRemaining=Math.max(0,Math.min(timerTotal,Number(session.timerRemaining)||timerTotal));
+    const savedRemaining=Number(session.timerRemaining);
+    timerRemaining=Number.isFinite(savedRemaining)?Math.max(0,Math.min(timerTotal,savedRemaining)):timerTotal;
     showExercise(true);
     return;
   }
