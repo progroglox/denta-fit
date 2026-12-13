@@ -54,6 +54,33 @@
       transition:background .2s,color .2s;
     }
 
+    body.font-rounded { font-family:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif; }
+    body.font-serif { font-family:Georgia,"Times New Roman",serif; }
+    body.font-mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+
+    .screen-signature {
+      text-align:center;
+      color:var(--muted);
+      font-size:12px;
+      letter-spacing:.3px;
+      opacity:.72;
+      padding:19px 0 5px;
+    }
+
+    .full-workout-time {
+      margin-top:14px;
+      padding:12px 13px;
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:var(--bg);
+    }
+
+    .full-workout-time strong {
+      color:var(--green);
+      font-size:19px;
+      font-variant-numeric:tabular-nums;
+    }
+
     button,input,select { font:inherit; }
     button { cursor:pointer; }
 
@@ -611,10 +638,18 @@
           <span id="workoutProgress" style="width:0%"></span>
         </div>
         <div class="sub" id="programLabel">Программа: Похудение+</div>
+        <div class="between full-workout-time">
+          <div>
+            <div class="sub" id="fullWorkoutStageCount">Полный комплекс · 5 этапов</div>
+            <div class="tiny">Активное время всех этапов, без отдыха</div>
+          </div>
+          <strong id="fullWorkoutDuration">14:00</strong>
+        </div>
         <div class="cycle" id="cyclePreview"></div>
         <button class="btn full" style="margin-top:13px" onclick="startCycle()" id="startCycleBtn">Начать цикл</button>
         <div class="notice">После каждого цикла приложение напомнит сделать перерыв и выпить воды. Следующий цикл можно начать, когда будешь готов.</div>
       </div>
+      <div class="screen-signature">дента:3</div>
     </section>
 
     <section class="screen" id="stats">
@@ -736,6 +771,15 @@
             <option value="light">Белая</option>
           </select>
         </div>
+        <div class="field">
+          <label>Шрифт приложения</label>
+          <select id="fontInput" onchange="setFont(this.value)">
+            <option value="system">Системный — стандартный</option>
+            <option value="rounded">Округлый</option>
+            <option value="serif">С засечками</option>
+            <option value="mono">Моноширинный</option>
+          </select>
+        </div>
       </div>
 
       <div class="card">
@@ -800,6 +844,7 @@
         <div class="sub" id="startDate"></div>
         <div class="notice">Данные хранятся локально в браузере этого iPhone. Не очищай данные Safari, если хочешь сохранить историю.</div>
       </div>
+      <div class="screen-signature">&lt;3</div>
     </section>
   </main>
 </div>
@@ -907,6 +952,7 @@ const defaultData=()=>({
   profile:{name:'',age:'',height:'',goal:'',program:'plus'},
   warmupEnabled:true,
   theme:'dark',
+  font:'system',
   steps:{},
   water:{},
   weights:{},
@@ -936,6 +982,7 @@ try {
 }
 
 data.profile=data.profile||defaultData().profile;
+data.font=['system','rounded','serif','mono'].includes(data.font)?data.font:'system';
 if(typeof data.warmupEnabled!=='boolean') data.warmupEnabled=true;
 data.reminders=data.reminders||defaultData().reminders;
 data.reminders.weighEnabled=data.reminders.weighEnabled!==false;
@@ -978,6 +1025,17 @@ function dateLabel() {
 function setTheme(theme) {
   data.theme=theme;
   document.body.classList.toggle('light',theme==='light');
+  save();
+}
+
+function applyFont(font) {
+  document.body.classList.remove('font-rounded','font-serif','font-mono');
+  if(font!=='system') document.body.classList.add('font-'+font);
+}
+
+function setFont(font) {
+  data.font=['system','rounded','serif','mono'].includes(font)?font:'system';
+  applyFont(data.font);
   save();
 }
 
@@ -1095,6 +1153,8 @@ function loadSettings() {
   document.getElementById('goalInput').value=p.goal||'';
   document.getElementById('programInput').value=p.program||'plus';
   document.getElementById('themeInput').value=data.theme||'dark';
+  document.getElementById('fontInput').value=data.font||'system';
+  applyFont(data.font||'system');
   document.getElementById('weighTime').value=data.reminders.weigh||'09:00';
   document.getElementById('measureTime').value=data.reminders.measure||'19:00';
   document.getElementById('weighEnabled').checked=data.reminders.weighEnabled!==false;
@@ -1464,6 +1524,14 @@ function stageDurationSeconds(exercises) {
   return exercises.reduce((sum,e)=>sum+exerciseDurationSeconds(e),0);
 }
 
+function totalProgramDurationSeconds() {
+  let total=0;
+  for(let stage=0;stage<totalStageCount();stage++) {
+    total+=stageDurationSeconds(getStageExercises(stage));
+  }
+  return total;
+}
+
 function cycleDone() {
   return data.workouts[today()]||0;
 }
@@ -1531,6 +1599,10 @@ function renderHome() {
 
   cycleNumber=cycleDone();
   const totalStages=totalStageCount();
+  document.getElementById('fullWorkoutStageCount').textContent=
+    'Полный комплекс · '+totalStages+(totalStages===5?' этапов':' этапа');
+  document.getElementById('fullWorkoutDuration').textContent=
+    formatDuration(totalProgramDurationSeconds());
 
   document.getElementById('cycleCount').textContent=
     cycleNumber+' / '+totalStages+' этапов';
@@ -2169,6 +2241,7 @@ function renderHistory() {
 }
 
 document.body.classList.toggle('light',data.theme==='light');
+applyFont(data.font||'system');
 
 document.getElementById('calendarDate').value=today();
 
