@@ -1106,14 +1106,27 @@ function exerciseDose(exercise) {
   return `${exercise.seconds} сек`;
 }
 
-function getStageExercises(stageIndex=cycleDone()) {
-  if(stageIndex>=stagePrograms.length) return [];
-  const selected=stagePrograms[stageIndex].exercises.map(x=>({...x}));
+function totalStageCount() {
+  return stagePrograms.length+(data.profile.program==='plus'?1:0);
+}
+
+function getStageTitle(stageIndex) {
   if(data.profile.program==='plus') {
-    return warmupExercises.map(x=>({...x}))
-      .concat(selected,plusStageExtras[stageIndex].map(x=>({...x})));
+    if(stageIndex===0) return 'Этап 1 — Разминка';
+    if(stageIndex>=1 && stageIndex<=stagePrograms.length) return 'Этап '+(stageIndex+1);
   }
-  return selected;
+  return stagePrograms[stageIndex]?.title||'Все этапы завершены';
+}
+
+function getStageExercises(stageIndex=cycleDone()) {
+  if(stageIndex>=totalStageCount()) return [];
+  if(data.profile.program==='plus') {
+    if(stageIndex===0) return warmupExercises.map(x=>({...x}));
+    const workoutIndex=stageIndex-1;
+    const selected=stagePrograms[workoutIndex].exercises.map(x=>({...x}));
+    return selected.concat(plusStageExtras[workoutIndex].map(x=>({...x})));
+  }
+  return stagePrograms[stageIndex].exercises.map(x=>({...x}));
 }
 
 function exerciseDurationSeconds(exercise) {
@@ -1182,39 +1195,40 @@ function renderHome() {
     (data.water[today()]||0)+' мл';
 
   cycleNumber=cycleDone();
+  const totalStages=totalStageCount();
 
   document.getElementById('cycleCount').textContent=
-    cycleNumber+' / 4 циклов';
+    cycleNumber+' / '+totalStages+' этапов';
 
   document.getElementById('workoutProgress').style.width=
-    (cycleNumber/4*100)+'%';
+    (cycleNumber/totalStages*100)+'%';
 
   document.getElementById('programLabel').textContent=
     'Программа: '+(data.profile.program==='basic'?'Похудение':'Похудение+');
 
   const previewExercises=getStageExercises(cycleNumber);
-  const stageTitle=cycleNumber<4?stagePrograms[cycleNumber].title:'Все четыре этапа завершены';
+  const stageTitle=getStageTitle(cycleNumber);
   document.getElementById('cyclePreview').innerHTML=
     '<div class="tiny" style="margin-bottom:8px;font-weight:800;color:var(--green)">'+stageTitle+'</div>'+
     (previewExercises.length
       ?previewExercises.map(x=>
         '<div class="exercise"><span>'+x.name+'</span><span class="tag">'+exerciseDose(x)+'</span></div>'
       ).join('')
-      :'<div class="sub">Отличная работа! Программа на сегодня завершена.</div>');
+      :'<div class="sub">Отличная работа! Все этапы программы завершены.</div>');
 
   const startButton=document.getElementById('startCycleBtn');
 
   const stageDuration=stageDurationSeconds(previewExercises);
   startButton.textContent=
-    cycleNumber>=4
-      ?'Все циклы выполнены ✓'
+    cycleNumber>=totalStages
+      ?'Все этапы выполнены ✓'
       :'Начать '+(cycleNumber+1)+'-й этап ('+formatDuration(stageDuration)+')';
 
-  startButton.disabled=cycleNumber>=4;
+  startButton.disabled=cycleNumber>=totalStages;
 }
 
 function startCycle() {
-  if(cycleDone()>=4) return;
+  if(cycleDone()>=totalStageCount()) return;
 
   currentExercises=getStageExercises(cycleDone());
   exerciseIndex=0;
@@ -1497,7 +1511,7 @@ function finishExercise() {
 function showExercise() {
   const e=currentExercises[exerciseIndex];
   if(!e) {
-    data.workouts[today()]=Math.min(4,cycleDone()+1);
+    data.workouts[today()]=Math.min(totalStageCount(),cycleDone()+1);
     save();
     activeExercise=null;
     document.getElementById('workoutModal').classList.remove('show');
@@ -1668,7 +1682,7 @@ function renderCalendarDay() {
     '<div class="exercise"><span>Вес</span><b>'+(w?w+' кг':'—')+'</b></div>'+
     '<div class="exercise"><span>Шаги</span><b>'+s.toLocaleString('ru-RU')+'</b></div>'+
     '<div class="exercise"><span>Вода</span><b>'+water+' мл</b></div>'+
-    '<div class="exercise"><span>Выполнено циклов</span><b>'+cycles+'/4</b></div>'+
+    '<div class="exercise"><span>Выполнено этапов</span><b>'+cycles+'/'+totalStageCount()+'</b></div>'+
     '<div class="notice">'+(ms||'Замеры тела не записаны')+'</div>';
 }
 
@@ -1688,7 +1702,7 @@ function renderHistory() {
       '</span><span class="tag">'+
       (data.weights[d]?data.weights[d]+' кг · ':'')+
       (data.steps[d]||0)+' шагов · '+
-      (data.workouts[d]||0)+'/4 циклов</span></div>'
+      (data.workouts[d]||0)+'/'+totalStageCount()+' этапов</span></div>'
     ).join('')
     :'Пока записей нет.';
 }
