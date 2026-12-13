@@ -602,6 +602,24 @@
       <h1>Статистика</h1>
       <div class="sub">Сравнение без учёта сегодняшнего дня в средних значениях.</div>
       <div class="card">
+        <h2>Изменения параметров тела</h2>
+        <div class="sub">Сравнение последнего замера с предыдущим и с первым сохранённым. Все изменения указаны в сантиметрах.</div>
+        <table class="table" style="font-size:11px">
+          <thead>
+            <tr>
+              <th>Параметр</th>
+              <th>Сейчас</th>
+              <th>К прошлому</th>
+              <th>С начала</th>
+            </tr>
+          </thead>
+          <tbody id="bodyMeasuresStats"></tbody>
+        </table>
+        <div class="sub" id="bodyMeasuresStatsDate" style="margin-top:9px"></div>
+        <div class="notice">Изменения считаются отдельно для каждого параметра по датам, когда он был записан. Знак «−» означает уменьшение, «+» — увеличение.</div>
+      </div>
+
+      <div class="card">
         <h2>Активность и вес</h2>
         <table class="table">
           <thead>
@@ -1691,6 +1709,67 @@ function renderStats() {
 
     return '<tr><td>'+name+'</td><td>'+fmt(y)+'</td><td>'+fmt(average(week))+'</td><td>'+fmt(average(month))+'</td></tr>';
   }).join('');
+
+  renderBodyMeasurementStats();
+}
+
+function renderBodyMeasurementStats() {
+  const metrics=[
+    ['chest','Грудь'],
+    ['waist','Талия'],
+    ['biceps','Бицепс'],
+    ['thigh','Бедро'],
+    ['calf','Икры']
+  ];
+
+  const fmtChange=value=>{
+    if(value===null) return '—';
+    const rounded=Math.round(value*10)/10;
+    const sign=rounded>0?'+':rounded<0?'−':'';
+    return sign+Math.abs(rounded).toFixed(1)+' см';
+  };
+
+  const rows=metrics.map(([key,label])=>{
+    const history=Object.keys(data.measures)
+      .sort()
+      .filter(date=>{
+        const value=data.measures[date]?.[key];
+        return value!==undefined&&value!==null&&Number.isFinite(Number(value));
+      });
+
+    if(!history.length) {
+      return '<tr><td>'+label+'</td><td>—</td><td>—</td><td>—</td></tr>';
+    }
+
+    const first=Number(data.measures[history[0]][key]);
+    const latestDate=history[history.length-1];
+    const latest=Number(data.measures[latestDate][key]);
+    const previous=history.length>1
+      ?Number(data.measures[history[history.length-2]][key])
+      :null;
+
+    return '<tr>'+
+      '<td>'+label+'</td>'+
+      '<td>'+latest.toFixed(1)+' см</td>'+
+      '<td>'+fmtChange(previous===null?null:latest-previous)+'</td>'+
+      '<td>'+fmtChange(latest-first)+'</td>'+
+      '</tr>';
+  }).join('');
+
+  document.getElementById('bodyMeasuresStats').innerHTML=
+    rows.includes('—</td><td>—</td><td>—</td>') &&
+    !Object.keys(data.measures).some(date=>Object.keys(data.measures[date]||{}).length)
+      ?'<tr><td colspan="4" class="empty">Пока нет сохранённых замеров тела.</td></tr>'
+      :rows;
+
+  const allDates=Object.keys(data.measures)
+    .filter(date=>Object.values(data.measures[date]||{}).some(v=>v!==''&&v!==null&&Number.isFinite(Number(v))))
+    .sort();
+
+  document.getElementById('bodyMeasuresStatsDate').textContent=
+    allDates.length
+      ?'Последние сохранённые замеры: '+new Date(allDates[allDates.length-1]+'T12:00:00').toLocaleDateString('ru-RU')
+      :'Замеры появятся здесь после первого сохранения в настройках.';
 }
 
 function renderCalendarDay() {
