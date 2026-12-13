@@ -602,6 +602,22 @@
       <h1>Статистика</h1>
       <div class="sub">Сравнение без учёта сегодняшнего дня в средних значениях.</div>
       <div class="card">
+        <h2>Активность и вес</h2>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Показатель</th>
+              <th>Вчера</th>
+              <th>7 дней*</th>
+              <th>30 дней*</th>
+            </tr>
+          </thead>
+          <tbody id="statsBody"></tbody>
+        </table>
+        <div class="notice">🟢 Вес · 🔵 Упражнения · 🟣 Шаги<br>*Среднее за период, сегодняшний день исключён.</div>
+      </div>
+
+      <div class="card">
         <h2>Изменения параметров тела</h2>
         <div class="sub">Сравнение последнего замера с предыдущим и с первым сохранённым. Все изменения указаны в сантиметрах.</div>
         <table class="table" style="font-size:11px">
@@ -617,22 +633,6 @@
         </table>
         <div class="sub" id="bodyMeasuresStatsDate" style="margin-top:9px"></div>
         <div class="notice">Изменения считаются отдельно для каждого параметра по датам, когда он был записан. Знак «−» означает уменьшение, «+» — увеличение.</div>
-      </div>
-
-      <div class="card">
-        <h2>Активность и вес</h2>
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Показатель</th>
-              <th>Вчера</th>
-              <th>7 дней*</th>
-              <th>30 дней*</th>
-            </tr>
-          </thead>
-          <tbody id="statsBody"></tbody>
-        </table>
-        <div class="notice">🟢 Вес · 🔵 Упражнения · 🟣 Шаги<br>*Среднее за период, сегодняшний день исключён.</div>
       </div>
     </section>
 
