@@ -853,6 +853,8 @@ const defaultData=()=>({
   steps:{},
   water:{},
   weights:{},
+  weightMood:null,
+  weightMoodDate:'',
   workouts:{},
   measures:{},
   measureEnabled:true,
@@ -961,6 +963,17 @@ function saveWeight() {
   const old=prev?data.weights[prev]:null;
 
   data.weights[d]=v;
+
+  const goal=Number(data.profile.goal);
+  if(old!==null&&goal) {
+    const previousDistance=Math.abs(old-goal);
+    const currentDistance=Math.abs(v-goal);
+    data.weightMood=currentDistance<previousDistance?'good':currentDistance>previousDistance?'bad':'neutral';
+  } else {
+    data.weightMood='neutral';
+  }
+  data.weightMoodDate=d;
+
   save();
   closeWeight();
   renderHome();
@@ -1215,8 +1228,14 @@ function renderHome() {
   const w=last?data.weights[last]:null;
   const g=Number(data.profile.goal);
 
-  document.getElementById('homeWeight').textContent=
-    w===null?'—':Number(w).toFixed(1);
+  const homeWeight=document.getElementById('homeWeight');
+  homeWeight.textContent=w===null?'—':Number(w).toFixed(1);
+  homeWeight.style.color=
+    data.weightMoodDate===today()&&data.weightMood==='good'
+      ?'var(--green)'
+      :data.weightMoodDate===today()&&data.weightMood==='bad'
+        ?'var(--danger)'
+        :'var(--text)';
 
   document.getElementById('goalText').textContent=
     g?'Цель: '+g+' кг':'Цель ещё не задана';
@@ -1569,7 +1588,10 @@ function showExercise() {
     activeExercise=null;
     document.getElementById('workoutModal').classList.remove('show');
     renderHome();
-    alert('Этап завершён! Отличная работа 💚 Сделай перерыв и выпей воды перед следующим этапом.');
+    const completedAll=cycleDone()>=totalStageCount();
+    alert(completedAll
+      ?'НЕВЕРОЯТНО! Ты прошёл всю программу и завершил '+totalStageCount()+' этапов! 💚🔥 Горжусь твоей дисциплиной. Ты доказал, что можешь доводить начатое до конца. Отдохни, восстановись и продолжай в своём темпе!'
+      :'Этап завершён! Отличная работа 💚 Сделай перерыв и выпей воды перед следующим этапом.');
     return;
   }
 
