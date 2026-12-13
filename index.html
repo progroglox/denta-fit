@@ -1007,6 +1007,14 @@ data.workouts=data.workouts||{};
 data.workoutProgressByConfig=data.workoutProgressByConfig||{};
 const initialWorkoutConfig=(data.profile.program==='basic'?'basic':'plus')+'-'+((data.profile.program==='plus'&&data.warmupEnabled!==false)?'warmup':'no-warmup')+'-'+(data.resistanceBandEnabled?'band':'no-band');
 if(!data.workoutProgressConfig) data.workoutProgressConfig=initialWorkoutConfig;
+if(!/(?:^|-)no-band$|(?:^|-)band$/.test(data.workoutProgressConfig)) {
+  const legacyConfig=data.workoutProgressConfig;
+  if(!data.workoutProgressByConfig[initialWorkoutConfig]) {
+    data.workoutProgressByConfig[initialWorkoutConfig]={...(data.workoutProgressByConfig[legacyConfig]||data.workouts)};
+  }
+  data.workoutProgressConfig=initialWorkoutConfig;
+  data.workouts={...data.workoutProgressByConfig[initialWorkoutConfig]};
+}
 if(!data.workoutProgressByConfig[data.workoutProgressConfig]) data.workoutProgressByConfig[data.workoutProgressConfig]={...data.workouts};
 data.workoutSessions=data.workoutSessions||{};
 data.measures=data.measures||{};
