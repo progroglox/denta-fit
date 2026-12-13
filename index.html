@@ -609,26 +609,6 @@
         </div>
       </div>
 
-      <div class="card" id="dailyBurnCard">
-        <div class="between">
-          <h2>Расход за сегодня</h2>
-          <span class="tag">≈ ккал</span>
-        </div>
-        <div class="weight" id="dailyBurnTotal" style="font-size:32px">0</div>
-        <div class="grid" style="margin-top:10px">
-          <div class="metric"><div class="sub">Упражнения</div><div class="value" id="dailyBurnWorkout">0 ккал</div></div>
-          <div class="metric"><div class="sub">Шаги</div><div class="value" id="dailyBurnSteps">0 ккал</div></div>
-        </div>
-        <div class="notice">Оценка учитывает только завершённые упражнения и записанные шаги. Пропущенные упражнения не засчитываются. Это приблизительный активный расход, не общий расход организма.</div>
-      </div>
-
-      <div class="card" id="resistanceBandPrompt" style="display:none">
-        <div class="eyebrow">14-й день программы</div>
-        <h2 style="margin-top:7px">Пора попробовать фитнес-резину</h2>
-        <p class="sub" style="line-height:1.55">Ты уже освоил базовые движения. Можно постепенно добавить лёгкое сопротивление с фитнес-резиной, чтобы разнообразить нагрузку на ягодицы и ноги. Начни с лёгкой резины, проверь её целостность и выполняй движения без боли и рывков. Если техника пока нестабильна — продолжай без резины.</p>
-        <button class="btn secondary full" onclick="dismissBandPrompt()">Понятно</button>
-      </div>
-
       <div class="card">
         <div class="between">
           <h2>Тренировка на сегодня</h2>
@@ -649,6 +629,26 @@
         <button class="btn full" style="margin-top:13px" onclick="startCycle()" id="startCycleBtn">Начать цикл</button>
         <div class="notice">После каждого цикла приложение напомнит сделать перерыв и выпить воды. Следующий цикл можно начать, когда будешь готов.</div>
       </div>
+      <div class="card" id="resistanceBandPrompt" style="display:none">
+        <div class="eyebrow">14-й день программы</div>
+        <h2 style="margin-top:7px">Пора попробовать фитнес-резину</h2>
+        <p class="sub" style="line-height:1.55">Ты уже освоил базовые движения. Можно постепенно добавить лёгкое сопротивление с фитнес-резиной, чтобы разнообразить нагрузку на ягодицы и ноги. Начни с лёгкой резины, проверь её целостность и выполняй движения без боли и рывков. Если техника пока нестабильна — продолжай без резины.</p>
+        <button class="btn secondary full" onclick="dismissBandPrompt()">Понятно</button>
+      </div>
+
+      <div class="card" id="dailyBurnCard">
+        <div class="between">
+          <h2>Расход за сегодня</h2>
+          <span class="tag">≈ ккал</span>
+        </div>
+        <div class="weight" id="dailyBurnTotal" style="font-size:32px">0</div>
+        <div class="grid" style="margin-top:10px">
+          <div class="metric"><div class="sub">Упражнения</div><div class="value" id="dailyBurnWorkout">0 ккал</div></div>
+          <div class="metric"><div class="sub">Шаги</div><div class="value" id="dailyBurnSteps">0 ккал</div></div>
+        </div>
+        <div class="notice">Оценка учитывает только завершённые упражнения и записанные шаги. Пропущенные упражнения не засчитываются. Это приблизительный активный расход, не общий расход организма.</div>
+      </div>
+
       <div class="screen-signature">дента:3</div>
     </section>
 
@@ -837,6 +837,10 @@
         <h2>Сброс прогресса</h2>
         <div class="sub">Сбросит отметки выполненных тренировочных этапов. Вес, шаги, вода, замеры, профиль и настройки останутся.</div>
         <button class="btn ghost full" style="margin-top:12px" onclick="openResetProgress()">Сбросить прогресс</button>
+        <div class="divider" style="height:1px;background:var(--line);margin:16px 0"></div>
+        <h2 style="margin-bottom:7px">Кэш приложения</h2>
+        <div class="sub">Очистит временные файлы Denta Fit и обновит страницу. Твои личные данные и прогресс тренировок останутся.</div>
+        <button class="btn secondary full" style="margin-top:12px" onclick="openClearCache()">Очистить кэш</button>
       </div>
 
       <div class="card">
@@ -939,6 +943,17 @@
     <div class="sheet-actions">
       <button class="btn ghost" onclick="closeResetProgress()">Нет</button>
       <button class="btn" onclick="confirmResetProgress()">Да</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="clearCacheModal">
+  <div class="sheet">
+    <h2>Очистить кэш приложения?</h2>
+    <p class="sub">Будут удалены только временные файлы Denta Fit. Вес, шаги, вода, замеры, настройки и прогресс тренировок не удаляются. После очистки страница обновится.</p>
+    <div class="sheet-actions">
+      <button class="btn ghost" onclick="closeClearCache()">Отмена</button>
+      <button class="btn" onclick="confirmClearCache()">Очистить</button>
     </div>
   </div>
 </div>
@@ -1216,6 +1231,33 @@ function confirmResetProgress() {
   closeResetProgress();
   renderHome();
   alert('Прогресс тренировочных этапов сброшен во всех режимах.');
+}
+
+function openClearCache() {
+  document.getElementById('clearCacheModal').classList.add('show');
+}
+
+function closeClearCache() {
+  document.getElementById('clearCacheModal').classList.remove('show');
+}
+
+async function confirmClearCache() {
+  closeClearCache();
+  if(!('caches' in window)) {
+    alert('Этот браузер не поддерживает очистку кэша приложения. Личные данные не затронуты.');
+    return;
+  }
+
+  try {
+    const cacheNames=await window.caches.keys();
+    const appCacheNames=cacheNames.filter(name=>name.startsWith('denta-fit-'));
+    const deleted=await Promise.all(appCacheNames.map(name=>window.caches.delete(name)));
+    const count=deleted.filter(Boolean).length;
+    alert('Кэш Denta Fit очищен ('+count+' временных хранилищ). Личные данные сохранены. Страница сейчас обновится.');
+    window.location.reload();
+  } catch(error) {
+    alert('Не удалось очистить кэш. Попробуй закрыть приложение и открыть его снова. Личные данные не затронуты.');
+  }
 }
 
 function saveReminders() {
