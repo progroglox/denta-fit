@@ -640,7 +640,7 @@
       <div class="card" id="resistanceBandPrompt" style="display:none">
         <div class="eyebrow">14-й день программы</div>
         <h2 style="margin-top:7px">Добавим фитнес-резину?</h2>
-        <p class="sub" style="line-height:1.55">Ты уже освоил базовые движения. Фитнес-резина добавит сопротивление в упражнениях на ягодицы и ноги. Начни с лёгкой резины, проверь её целостность и сохраняй правильную технику без боли и рывков.</p>
+        <p class="sub" style="line-height:1.55">Ты уже освоил базовые движения. Предлагаю добавить фитнес-резину: она даст дополнительное сопротивление в упражнениях на ягодицы и ноги. Начни с лёгкой резины, проверь её целостность и сохраняй правильную технику без боли и рывков.</p>
         <button class="btn secondary full" onclick="enableResistanceBandFromPrompt()">Добавить упражнения с резинкой</button>
         <button class="btn ghost full" style="margin-top:8px" onclick="dismissBandPrompt()">Пока без резинки</button>
       </div>
@@ -750,7 +750,7 @@
           <span>Добавить упражнения с фитнес-резинкой</span>
           <input id="resistanceBandEnabledInput" type="checkbox" style="width:22px;flex:0" onchange="toggleResistanceBand(this.checked)">
         </label>
-        <div class="tiny" style="margin:-5px 0 12px">Подходит для упражнений на ягодицы и ноги. Можно включить или отключить в любой момент.</div>
+        <div class="tiny" style="margin:-5px 0 12px">Можно включить сразу, не дожидаясь 14-го дня. С резинкой подходящие упражнения станут на 20 секунд дольше, а в каждый из 4 основных этапов добавятся 30 секунд боковых шагов.</div>
         <button class="btn full" onclick="saveProfile()">Сохранить профиль</button>
       </div>
 
@@ -997,6 +997,7 @@ try {
 
 data.profile=data.profile||defaultData().profile;
 data.font=['system','rounded','serif','mono'].includes(data.font)?data.font:'system';
+data.resistanceBandEnabled=data.resistanceBandEnabled===true;
 if(typeof data.warmupEnabled!=='boolean') data.warmupEnabled=true;
 data.reminders=data.reminders||defaultData().reminders;
 data.reminders.weighEnabled=data.reminders.weighEnabled!==false;
@@ -1532,6 +1533,17 @@ const plusStageExtras = [
   []
 ];
 
+// Один дополнительный 30-секундный блок в каждом из четырёх основных этапов.
+// Итого резинка добавляет к программе ровно 2 минуты, без перегруза одного этапа.
+const resistanceBandCycleExercise = {
+  name:'Нижняя линия — шаги в сторону с резинкой',
+  mode:'timed',
+  seconds:30,
+  sets:1,
+  guide:'band_lateral_steps',
+  bandAccessory:true
+};
+
 function exerciseDose(exercise) {
   if(exercise.mode==='reps') return `${exercise.sets} × ${exercise.reps} на каждую ногу`;
   if(exercise.perSide) return `${exercise.sets} × ${exercise.seconds} сек на каждую ногу`;
@@ -1557,18 +1569,28 @@ function getStageTitle(stageIndex) {
 
 function getStageExercises(stageIndex=cycleDone()) {
   if(stageIndex>=totalStageCount()) return [];
-  if(data.profile.program==='plus') {
-    if(warmupStageEnabled()&&stageIndex===0) return warmupExercises.map(x=>({...x}));
-    const workoutIndex=stageIndex-(warmupStageEnabled()?1:0);
-    const selected=stagePrograms[workoutIndex].exercises.map(x=>({...x}));
-    return selected.concat(plusStageExtras[workoutIndex].map(x=>({...x}))).map(applyResistanceBand);
+  if(data.profile.program==='plus'&&warmupStageEnabled()&&stageIndex===0) {
+    return warmupExercises.map(x=>({...x}));
   }
-  return stagePrograms[stageIndex].exercises.map(x=>({...x})).map(applyResistanceBand);
+
+  const workoutIndex=stageIndex-(data.profile.program==='plus'&&warmupStageEnabled()?1:0);
+  let exercises=data.profile.program==='plus'
+    ?stagePrograms[workoutIndex].exercises
+      .concat(plusStageExtras[workoutIndex])
+      .map(x=>({...x}))
+    :stagePrograms[workoutIndex].exercises.map(x=>({...x}));
+
+  exercises=exercises.map(applyResistanceBand);
+  if(data.resistanceBandEnabled) {
+    exercises.push({...resistanceBandCycleExercise});
+  }
+  return exercises;
 }
 
 function applyResistanceBand(exercise) {
   if(data.resistanceBandEnabled&&exercise.bandEligible) {
     exercise.name+=' с резинкой';
+    // Увеличиваем активную работу на 20 секунд на подход — умеренная прибавка.
     exercise.seconds=(Number(exercise.seconds)||0)+20;
   }
   return exercise;
@@ -2019,8 +2041,87 @@ const exerciseGuides = {
   }
 };
 
+const resistanceBandGuides = {
+  extra_donkey: {
+    subtitle:'Махи назад с лёгким сопротивлением резины.',
+    description:'Выполняй махи на четвереньках с длинной эластичной лентой. Надёжно зафиксируй один конец под ладонями, а петлю надень на стопу рабочей ноги. Сопротивление должно быть умеренным.',
+    steps:[
+      'Встань на четвереньки: ладони под плечами, колени под тазом. Проверь, что резина не скользит.',
+      'Зафиксируй ленту под ладонями и надень петлю на стопу рабочей ноги.',
+      'Согни колено примерно под прямым углом и плавно отведи бедро назад и вверх, преодолевая сопротивление.',
+      'Верни ногу без рывка. Выполни движение на обе стороны, сохраняя одинаковую амплитуду.'
+    ],
+    focus:'Таз направлен в пол, поясница сохраняет нейтральное положение, движение идёт из тазобедренного сустава.',
+    mistakes:'Не используй слишком тугую ленту, не допускай её соскальзывания и не поднимай ногу за счёт прогиба поясницы.'
+  },
+  extra_bridge_abduction: {
+    subtitle:'Ягодичный мостик с разведением коленей против резины.',
+    description:'Расположи мини-ленту чуть выше коленей. Подними таз в мостик и мягко разводи колени наружу, сохраняя натяжение ленты.',
+    steps:[
+      'Ляг на спину, согни ноги и надень мини-ленту чуть выше коленей.',
+      'Поставь стопы на ширине таза, слегка разведи колени, чтобы почувствовать натяжение.',
+      'Подними таз в ягодичный мостик, не теряя натяжения ленты.',
+      'Мягко своди и разводи колени в небольшой амплитуде, затем плавно опусти таз.'
+    ],
+    focus:'Стопы устойчивы, колени направлены по линии носков, таз не раскачивается.',
+    mistakes:'Не своди колени внутрь, не растягивай ленту рывками и не прогибай поясницу.'
+  },
+  extra_diagonal_lunge: {
+    subtitle:'Диагональный выпад с лёгким натяжением ленты.',
+    description:'Надень мини-ленту чуть выше коленей. Во время шага по диагонали сохраняй небольшое давление коленями наружу, не позволяя им заваливаться внутрь.',
+    steps:[
+      'Надень мини-ленту выше коленей и встань устойчиво.',
+      'Сделай шаг одной ногой назад по диагонали, удерживая колени направленными по линии носков.',
+      'Опустись в комфортный выпад без потери равновесия и натяжения ленты.',
+      'Вернись в стойку и повтори на другую сторону.'
+    ],
+    focus:'Передняя стопа полностью на полу, колено не заваливается внутрь, движение плавное.',
+    mistakes:'Не бери тугую ленту и не делай глубокий выпад, если из-за сопротивления нарушается техника.'
+  },
+  extra_reverse_lunge: {
+    subtitle:'Выпады назад с контролем коленей против резины.',
+    description:'Надень мини-ленту чуть выше коленей. Делай шаг назад, сохраняя лёгкое давление коленями наружу и устойчивую опору передней стопой.',
+    steps:[
+      'Надень ленту выше коленей, поставь стопы на ширине таза.',
+      'Сделай шаг одной ногой назад и опустись в комфортный выпад.',
+      'Сохраняй лёгкое натяжение ленты, направляя переднее колено туда же, куда носок.',
+      'Оттолкнись передней ногой и вернись в стойку. Чередуй стороны.'
+    ],
+    focus:'Корпус устойчивый, переднее колено следует за направлением носка, стопа не отрывается от пола.',
+    mistakes:'Не позволяй ленте стягивать колени внутрь; уменьши глубину выпада, если теряешь равновесие.'
+  },
+  extra_glute_bridge: {
+    subtitle:'Ягодичный мостик с мини-лентой выше коленей.',
+    description:'Надень мини-ленту чуть выше коленей. Поднимай таз, сохраняя лёгкое давление коленями наружу и не теряя опору стопами.',
+    steps:[
+      'Ляг на спину, согни колени и надень мини-ленту чуть выше них.',
+      'Поставь стопы на ширине таза и слегка разведи колени, натягивая ленту.',
+      'Подними таз до ровной линии от плеч до коленей, сохраняя натяжение.',
+      'Плавно опусти таз, не сводя колени внутрь.'
+    ],
+    focus:'Подъём выполняют ягодицы, стопы полностью прижаты к полу, таз не переразгибается.',
+    mistakes:'Не используй слишком тугую ленту, не своди колени внутрь и не прогибай поясницу.'
+  },
+  band_lateral_steps: {
+    subtitle:'30 секунд: шаги в сторону с короткой амплитудой.',
+    description:'Надень мини-ленту чуть выше коленей. Слегка согни ноги и делай короткие приставные шаги в сторону, поддерживая постоянное натяжение резины.',
+    steps:[
+      'Надень мини-ленту чуть выше коленей и поставь стопы примерно на ширине таза.',
+      'Слегка согни колени и отведи таз назад, сохраняя ровную спину.',
+      'Сделай несколько коротких шагов вправо, не сводя колени полностью.',
+      'Смени направление и двигайся влево. Удели примерно по 15 секунд каждой стороне.'
+    ],
+    focus:'Колени направлены по линии носков, корпус стабилен, шаги короткие и контролируемые.',
+    mistakes:'Не выпрямляйся между шагами, не своди стопы вплотную и не допускай, чтобы колени заваливались внутрь.'
+  }
+};
+
 function renderExerciseGuide(guideKey) {
-  const guide=exerciseGuides[guideKey]||{
+  const useBandGuide=Boolean(
+    data.resistanceBandEnabled&&activeExercise&&
+    (activeExercise.bandEligible||activeExercise.bandAccessory)
+  );
+  const guide=(useBandGuide?resistanceBandGuides[guideKey]:null)||exerciseGuides[guideKey]||{
     subtitle:'Выполняй плавно и контролируемо.',
     description:'Двигайся в комфортной амплитуде и сохраняй устойчивое положение тела.',
     steps:[
