@@ -1,4 +1,4 @@
-const CACHE = 'denta-fit-plus-five-stages-v7';
+const CACHE = 'denta-fit-calories-bmi-v8';
 const ASSETS = [
   './',
   './index.html',
