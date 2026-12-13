@@ -774,30 +774,6 @@
       </div>
 
       <div class="card">
-        <h2>Напоминания</h2>
-        <div class="field">
-          <label>Ежедневное взвешивание</label>
-          <input id="weighTime" type="time" value="09:00">
-        </div>
-        <label class="row sub">
-          <span>Напоминать о взвешивании</span>
-          <input id="weighEnabled" type="checkbox" checked style="width:22px;flex:0">
-        </label>
-        <div class="field">
-          <label>Замеры тела</label>
-          <input id="measureTime" type="time" value="19:00">
-        </div>
-        <label class="row sub">
-          <span>Напоминать о замерах</span>
-          <input id="measureEnabled" type="checkbox" checked style="width:22px;flex:0">
-        </label>
-        <button class="btn full" onclick="saveReminders()">Сохранить напоминания</button>
-        <button class="btn secondary full" style="margin-top:8px" onclick="enableNotifications()">Разрешить уведомления</button>
-        <div class="notice" id="notificationStatus">Напоминания проверяются, пока Denta Fit открыт. Для уведомлений на экране блокировки добавь приложение на экран «Домой» и разреши уведомления.</div>
-        <div class="notice">Важно: если приложение полностью закрыто, напоминания пока не отправляются. Для фоновой доставки нужен отдельный сервер Web Push.</div>
-      </div>
-
-      <div class="card">
         <h2>Параметры тела</h2>
         <label class="row sub">
           <span>Включить замеры тела</span>
@@ -822,6 +798,30 @@
         <button class="btn full" onclick="saveMeasures()">Сохранить замеры</button>
         <button class="btn ghost full" style="margin-top:8px" onclick="keepMeasures()">Оставить прежние значения</button>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>Напоминания</h2>
+        <div class="field">
+          <label>Ежедневное взвешивание</label>
+          <input id="weighTime" type="time" value="09:00">
+        </div>
+        <label class="row sub">
+          <span>Напоминать о взвешивании</span>
+          <input id="weighEnabled" type="checkbox" checked style="width:22px;flex:0">
+        </label>
+        <div class="field">
+          <label>Замеры тела</label>
+          <input id="measureTime" type="time" value="19:00">
+        </div>
+        <label class="row sub">
+          <span>Напоминать о замерах</span>
+          <input id="measureEnabled" type="checkbox" checked style="width:22px;flex:0">
+        </label>
+        <button class="btn full" onclick="saveReminders()">Сохранить напоминания</button>
+        <button class="btn secondary full" style="margin-top:8px" onclick="enableNotifications()">Разрешить уведомления</button>
+        <div class="notice" id="notificationStatus">Напоминания проверяются, пока Denta Fit открыт. Для уведомлений на экране блокировки добавь приложение на экран «Домой» и разреши уведомления.</div>
+        <div class="notice">Важно: если приложение полностью закрыто, напоминания пока не отправляются. Для фоновой доставки нужен отдельный сервер Web Push.</div>
       </div>
 
       <div class="card">
