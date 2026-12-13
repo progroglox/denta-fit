@@ -1,4 +1,4 @@
-const CACHE = 'denta-fit-reminders-v17';
+const CACHE = 'denta-fit-reminders-v18';
 const ASSETS = [
   './',
   './index.html',
